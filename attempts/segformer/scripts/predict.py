@@ -105,6 +105,7 @@ def main():
         sub = pd.DataFrame(rows, columns=["ID", "Predicted"])
         empty = int((sub.Predicted == "").sum())
         out = Path(a.out or run_dir / "submission.csv")
+        out.parent.mkdir(parents=True, exist_ok=True)
         sub.to_csv(out, index=False)
         print(f"Wrote {out}: {len(sub)} rows, {empty} empty masks")
     else:
