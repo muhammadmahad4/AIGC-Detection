@@ -170,6 +170,38 @@ Once committed, clear it from the outbox on the HPC: `rm ~/AIGC-Detection/outbox
 commits from it would have no real author, and edits made there would clash with what people push
 from laptops. You need the CSV on your laptop to upload it to Kaggle anyway.
 
+### Step 7: save the model (record keeping)
+
+Every model that gets a Kaggle submission, or that we might use later, is saved on your laptop
+**and** uploaded to the team's shared Google Drive folder (made by Omer; link in the group chat).
+The final `model.pth` for the TA is built from these, and HPC folders can get overwritten or
+deleted, so the Drive copy is the one we rely on.
+
+**Name the folder:** `YYYY-MM-DD_<who>_<method>_<run>_val<score>`, with the date it was trained and
+the method, e.g. `2026-11-21_omer_segformer-b3_e001_val0.9628`. Add the Kaggle score once known:
+`..._val0.9628_kaggle0.9403`.
+
+**Download it** (laptop, repo root). `scp` gives the copy the new name on the way:
+
+```powershell
+scp -r <acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/attempts/<name>/outputs/<run> checkpoints/2026-11-21_omer_segformer-b3_e001_val0.9628
+Remove-Item checkpoints\2026-11-21_omer_segformer-b3_e001_val0.9628\last.pt   # 500 MB, only for resuming training
+```
+
+**What must be in the folder** (so anyone can use the model months later without asking you):
+
+| File | Why |
+|---|---|
+| the weights: `best.pth` or similar | the model itself, as a plain `state_dict` |
+| the training config (`config.yaml` or your settings) | exact architecture and settings: needed to rebuild the model |
+| scores (`best.json` or a note) | val score on fold 0, best threshold |
+| `metrics.csv` / training log | curves for the report |
+| a short `README.txt` if anything is not obvious | which code built it (attempt folder + git commit), how to load it |
+
+**Upload** the whole folder to the shared Drive with the same name, then mention the folder name in
+the Notes column of [submissions/README.md](../submissions/README.md) when you log the submission.
+`checkpoints/` is gitignored: weights never go in git.
+
 **Golden rule:** never edit tracked files on the HPC (code, configs, READMEs). Change them on your
 laptop, push, `git pull`. If `git pull` complains about local changes, see the cheat sheet.
 
@@ -182,7 +214,8 @@ ssh <acct>@burgundy.hpc.cityu.edu.hk                     # log in
 
 # download from the HPC
 scp "<acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/outbox/*.csv" submissions/
-scp -r <acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/attempts/<name>/outputs/<run> checkpoints/
+scp -r <acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/attempts/<name>/outputs/<run> checkpoints/<date>_<who>_<method>_<run>_val<score>
+#   then delete its last.pt and upload the folder to the shared Google Drive (section 4, step 7)
 scp <acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/attempts/<name>/logs/<file>.out .
 
 # upload to the HPC (only for things not in git, e.g. extra data)

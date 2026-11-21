@@ -12,6 +12,10 @@ from your laptop (repo root), then upload, log and commit from the laptop:
 `scp "<acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/outbox/*.csv" submissions/`
 (details: [hpc/README.md](../hpc/README.md), section 4, step 6).
 
+**Model:** in Notes, write the name of the model folder on the shared Google Drive (naming and
+upload steps: [hpc/README.md](../hpc/README.md), section 4, step 7), so every submission can be
+traced to its weights.
+
 **Val score** = score on fold 0 of `evaluation/folds_v1.csv`, from `evaluation/score.py` (or the
 same metric computed by your own code on the same images). It is how we compare work without
 using up Kaggle submissions.
@@ -19,7 +23,7 @@ using up Kaggle submissions.
 | Date | Who | File | Approach (attempt folder, run) | Val score (fold 0) | Kaggle public | Notes |
 |---|---|---|---|---|---|---|
 | ? | ? | (not saved) | ? | ? | 0.88701 | First submission of the group; whoever made it, please fill this row in |
-| 2026-11-21 | Omer | [2026-11-21_omer_e001_segformer_b3.csv](2026-11-21_omer_e001_segformer_b3.csv) | `attempts/segformer`, E001: SegFormer MiT-B3, 768 crops, 30 epochs, threshold 0.4 | 0.9628 | **0.94034** | Rank 14 on 21 Nov. Val vs Kaggle gap 0.022: test images differ from training images |
+| 2026-11-21 | Omer | [2026-11-21_omer_e001_segformer_b3.csv](2026-11-21_omer_e001_segformer_b3.csv) | `attempts/segformer`, E001: SegFormer MiT-B3, 768 crops, 30 epochs, threshold 0.4 | 0.9628 | **0.94034** | Rank 14 on 21 Nov. Val vs Kaggle gap 0.022: test images differ from training images. Model: `2026-11-21_omer_segformer-b3_e001_val0.9628_kaggle0.9403` (Drive) |
 
 ## Notes
 
