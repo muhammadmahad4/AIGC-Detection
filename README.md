@@ -17,7 +17,7 @@ Score = 0.7 × mIoU + 0.3 × mRecall. **Deadline: 6 Dec 2026, 23:59.**
 | [final/](final/README.md) | The Canvas deliverables: TA test template, checklist | Later, for the final package |
 | [docs/](docs/) | Course material, Kaggle pages, lectures, **[PLAN.md](docs/PLAN.md)** (strategy) | Rarely |
 | `data/` | The dataset (not in git, 15 GB). Unzip it here | Local only |
-| `checkpoints/` | Downloaded model weights (not in git) | Local only |
+| `checkpoints/` | Downloaded model weights (not in git). Every model we keep also goes to the [shared Google Drive models folder](https://drive.google.com/drive/folders/1VDtjXvMeXY79ZUuKRufu1ibrPEz5XuXg?usp=drive_link), named `date_who_method_run_valScore` ([how](hpc/README.md)) | Local only |
 
 ## I want to...
 

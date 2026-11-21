@@ -12,7 +12,7 @@ from your laptop (repo root), then upload, log and commit from the laptop:
 `scp "<acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/outbox/*.csv" submissions/`
 (details: [hpc/README.md](../hpc/README.md), section 4, step 6).
 
-**Model:** in Notes, write the name of the model folder on the shared Google Drive (naming and
+**Model:** in Notes, write the name of the model folder on the [shared Google Drive](https://drive.google.com/drive/folders/1VDtjXvMeXY79ZUuKRufu1ibrPEz5XuXg?usp=drive_link) (naming and
 upload steps: [hpc/README.md](../hpc/README.md), section 4, step 7), so every submission can be
 traced to its weights.
 

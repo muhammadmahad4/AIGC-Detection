@@ -173,7 +173,7 @@ from laptops. You need the CSV on your laptop to upload it to Kaggle anyway.
 ### Step 7: save the model (record keeping)
 
 Every model that gets a Kaggle submission, or that we might use later, is saved on your laptop
-**and** uploaded to the team's shared Google Drive folder (made by Omer; link in the group chat).
+**and** uploaded to the team's [shared Google Drive folder](https://drive.google.com/drive/folders/1VDtjXvMeXY79ZUuKRufu1ibrPEz5XuXg?usp=drive_link) (made by Omer; access restricted to the team).
 The final `model.pth` for the TA is built from these, and HPC folders can get overwritten or
 deleted, so the Drive copy is the one we rely on.
 
