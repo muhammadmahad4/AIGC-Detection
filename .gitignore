@@ -1,1 +1,28 @@
 docs/Lectures/Lecture9/Lecture9_3.zip
+
+# Dataset (anywhere): the 15 GB zip and the extracted images never go in git
+docs/*.zip
+data/
+*.zip
+
+# Model weights and training outputs (anywhere in the repo)
+checkpoints/
+outputs/
+logs/
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Environments and credentials
+.venv/
+.venv-*/
+kaggle.json
+.env
+
+# Python / notebook caches
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+wandb/

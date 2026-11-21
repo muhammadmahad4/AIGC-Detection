@@ -1,0 +1,57 @@
+# CS4487 Project: finding AI-edited pixels (Course Project Group 26)
+
+**The task:** each image has a region edited by AI. We predict a mask marking the edited pixels.
+Score = 0.7 × mIoU + 0.3 × mRecall. **Deadline: 6 Dec 2026, 23:59.**
+
+**Where we are:** best Kaggle score **0.94034** (rank 14, 21 Nov). Top of the leaderboard is about 0.968.
+
+## Where things are
+
+| Folder | What's in it | Do I add things here? |
+|---|---|---|
+| [attempts/](attempts/README.md) | Everyone's experiments, one folder per approach | **Yes: make your own folder** |
+| [submissions/](submissions/README.md) | Every CSV we upload to Kaggle + a log of scores | **Yes: every Kaggle upload** |
+| [report/](report/README.md) | Report notebook, figures, notes, slides | **Yes: report material** |
+| [evaluation/](evaluation/README.md) | Shared scoring scripts: score your predictions, check a CSV before upload | Use it; change only if all agree |
+| [shared/](shared/README.md) | The one train/validation split (`folds_v1.csv`) everyone must use | Don't edit |
+| [hpc/](hpc/README.md) | How to use the CityU GPU cluster: commands, limits, git workflow | Add tips you learn |
+| [final/](final/README.md) | The Canvas deliverables: TA test template, checklist | Later, for the final package |
+| [docs/](docs/) | Course material, Kaggle pages, lectures, **[PLAN.md](docs/PLAN.md)** (strategy) | Rarely |
+| `data/` | The dataset (not in git, 15 GB). Unzip it here | Local only |
+| `checkpoints/` | Downloaded model weights (not in git) | Local only |
+
+## I want to...
+
+**...try my own idea.** Make `attempts/<your-idea>/`, put your notebooks or code there, add a short
+README (what, how to run, results). Use any tool: Colab, Jupyter, the HPC. Rules in
+[attempts/README.md](attempts/README.md).
+
+**...know if my model is good.** Train on folds 1 to 4 of `shared/folds/folds_v1.csv`, predict
+fold 0, save the predictions as `ID,Predicted`, then run
+`python evaluation/score.py my_preds.csv`. Everyone uses the same images, so scores compare fairly.
+Details: [evaluation/README.md](evaluation/README.md).
+
+**...submit to Kaggle.** Run `python evaluation/check_submission.py <file>.csv`, upload, then put
+the CSV in `submissions/` and add a row to [submissions/README.md](submissions/README.md).
+
+**...train on the HPC.** Read [hpc/README.md](hpc/README.md). Code goes up with `git pull`, results
+come back with `scp`. One job at a time for the whole team, so say in the group chat when you use it.
+
+**...see how the current best model works.** [attempts/segformer/README.md](attempts/segformer/README.md).
+
+## Getting the data
+
+Download `CS4487_course_project_trainingset_webp.zip` (15 GB) from the
+[course Google Drive](https://drive.google.com/drive/folders/10MGOpNVfT03xCVwYfQk0In17T0DmCIa8)
+and unzip it into `data/`, so you get `data/student_package_webp/train.csv`,
+`data/student_package_webp/train/images/`, `data/student_package_webp/test/images/`.
+
+Quick facts: 5,000 training images, 500 public test images. **Every image contains an edit** (no
+empty masks), so never predict an empty mask: it scores 0. Edits are small (median 4.8% of the
+image). Images are large and vary in size (0.3 to 16.6 megapixels). Test images come from two AI
+editors: Grok and Step1X.
+
+## Never commit
+
+The dataset, model weights (`*.pth`, `*.pt`), `outputs/` folders, `.env`, `kaggle.json`, or any
+password (including the HPC account's). The `.gitignore` already blocks the common ones.

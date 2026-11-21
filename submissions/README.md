@@ -1,0 +1,24 @@
+# Submissions log
+
+Every CSV we upload to Kaggle goes in this folder **and** gets a row in the table below, newest at
+the bottom. This table is how we track progress and it feeds the report.
+
+**File name:** `YYYY-MM-DD_<who>_<run>_<short-description>.csv`, e.g. `2026-11-21_omer_e001_segformer_b3.csv`
+
+**Before uploading:** `python evaluation/check_submission.py submissions/<file>.csv` must say "OK to upload."
+
+**Val score** = score on fold 0 of `shared/folds/folds_v1.csv`, from `evaluation/score.py` (or the
+same metric computed by your own code on the same images). It is how we compare work without
+using up Kaggle submissions.
+
+| Date | Who | File | Approach (attempt folder, run) | Val score (fold 0) | Kaggle public | Notes |
+|---|---|---|---|---|---|---|
+| ? | ? | (not saved) | ? | ? | 0.88701 | First submission of the group; whoever made it, please fill this row in |
+| 2026-11-21 | Omer | [2026-11-21_omer_e001_segformer_b3.csv](2026-11-21_omer_e001_segformer_b3.csv) | `attempts/segformer`, E001: SegFormer MiT-B3, 768 crops, 30 epochs, threshold 0.4 | 0.9628 | **0.94034** | Rank 14 on 21 Nov. Val vs Kaggle gap 0.022: test images differ from training images |
+
+## Notes
+
+- The public leaderboard uses 500 images, so differences under about 0.005 are mostly noise. The
+  final ranking (top-3 bonus) uses 500 different hidden images, scored by running our final
+  `test.ipynb` + `model.pth`. Choose models by val score, not by small leaderboard gains.
+- Leaderboard reference on 16 Nov: 1st 0.96841, 2nd 0.96369, 3rd 0.95964.

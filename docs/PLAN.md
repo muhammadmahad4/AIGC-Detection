@@ -20,33 +20,45 @@ Our target is a **score of 0.98**. The public leaderboard on 16 Nov was 0.968 / 
 4. **Recall is counted twice** (inside IoU and again on its own), so slightly over-predicting beats under-predicting. The best threshold will likely be below 0.5.
 5. **Images are stored as lossless WebP.** That suggests low-level editing traces (noise, generator artefacts) survive in the pixels. If the EDA confirms it, we must train at native resolution and never downscale.
 
-## 2. Questions to email the TA today
+## 2. Rules (confirmed by the TA, He Jiaqi, by email around 18 to 20 Nov)
 
-The answers change the plan, so send these on day 1 (TA: He Jiaqi). Until answered, assume the "if no" column.
+| Question | Answer |
+|---|---|
+| Fine-tune pretrained models (DINOv3, SegFormer, etc.) on our data? | **Yes** |
+| Additional external data, real or synthetic? | **Yes** |
+| Size or processing-time limits on the final model? | **None** |
+| `model.pth` containing an ensemble of our models? | **Yes** |
+| Pseudo-labelling the 500 public test images | Not asked. It uses images only, never labels, so treat it as allowed and disclose it in the report |
+| Extra pip packages / internet on the TA machine | **Not confirmed.** Assume no internet and only `requirements.txt` packages. Copy all model code into `test.ipynb`, build models with `pretrained=False`, list any extra package in the environment `.txt` |
 
-| Question | If yes | If no |
-|---|---|---|
-| Are ImageNet / DINOv3 / SAM pretrained backbones allowed? | Main plan as written | Fall back to section 6, track "from scratch" |
-| Is external data allowed (public edit-localization datasets, our own synthetic edits)? | Add pretraining stage (section 8) | Skip it |
-| May we pseudo-label the 500 public test images? | Add in phase 3 | Skip it |
-| Can `model.pth` hold several networks (an ensemble)? | Ensemble of 2 to 3 | Single model with averaged weights |
-| Extra pip packages (`timm`, `segmentation-models-pytorch`) on the TA machine? Internet access there? | Use them | Copy the model code into the notebook, torch + torchvision only |
-| Limits on checkpoint size, inference time, GPU memory? | Size the final model to fit | Stay under 1 GB and 1 s per image to be safe |
-
-Also note: `requirements.txt` lists `PTL>=0.3.0`, which looks like a typo for Pillow. Ask or ignore; do not install `PTL`.
+Also note: `requirements.txt` lists `PTL>=0.3.0`, which looks like a typo for Pillow. Do not install `PTL`.
 
 ## 3. Compute
 
-| Platform | Use for | Verdict |
+| Platform | Hardware and limits | Use for |
 |---|---|---|
-| **CityU HPC (Burgundy, Slurm) and CSLAB** | All serious training | **Primary.** The course slide says access details come by email. Request accounts today; queue time is the main risk. |
-| **Kaggle Notebooks** | Steady background runs, fold training | **Secondary.** About 30 GPU-hours per week per person (commonly reported, check your quota page), so about 90 per week for three. Upload the data once as a private Kaggle dataset. |
-| **Google Colab free** | EDA, debugging, the final clean-environment test | **Not enough on its own.** Unpublished limits, sessions die, the 14 GB zip must be re-copied every session. |
-| Colab Pro (optional, ~US$10) | Burst capacity in the last week | Buy only if HPC queues are bad. |
+| **HPC Burgundy** (`burgundy.hpc.cityu.edu.hk`, partition `coursework`) | A40, 48 GB. **One group account**: 1 running job, 2 queued, **2 hours per job**, daytime only | Long finalist runs, chained 2-hour jobs. The single job slot is shared by all three of us (rota in section 12) |
+| **CS V100 server** (`v100c0.cs.cityu.edu.hk`, via `gateway.cs.cityu.edu.hk` or CSLab VPN; log in with EID) | V100, 32 GB, shared with the whole class | Opportunistic runs. Check `nvidia-smi` before starting |
+| **Kaggle Notebooks** | P100 or 2×T4, about 30 GPU-hours per week **per person**, 12-hour sessions | Each person's own ablations. The most dependable capacity we have |
+| **Google Colab free** | T4, unpublished limits | EDA, debugging, the final clean-environment test |
 
-So: yes, the project is *startable* on Colab, but a top-3 run needs HPC or Kaggle GPUs. A large backbone at 1024-pixel crops needs 16 to 24 GB of GPU memory with mixed precision.
+A large backbone at 1024-pixel crops needs 16 to 24 GB of GPU memory with mixed precision. All three GPUs above are large enough; Kaggle's T4s and P100 need smaller crops or gradient checkpointing.
+
+**Every training script must checkpoint and resume.** Save model, optimiser, scheduler, EMA, epoch and RNG state every epoch, and resume automatically from the latest checkpoint. That is what makes 2-hour HPC jobs and 12-hour Kaggle sessions usable; chain HPC jobs with `sbatch --dependency=afterany:<jobid>`.
 
 **Compute budget rule:** run ablations on **fold 0 only** with a short schedule. Only finalists get all 5 folds.
+
+## Start here: first two days, by person
+
+Everyone can start at once. The verified RLE and metric code is in the appendix, so nobody waits for anyone.
+
+| Person | Day 1 | Day 2 |
+|---|---|---|
+| **A** (pipeline) | Repo skeleton (section 12), RLE round-trip test over all of `train.csv`, `folds.csv` committed | Data loader with random crops, training script with checkpoint/resume, first SegFormer-B3 run on fold 0 |
+| **B** (foundation model) | Request DINOv3 weight access on Hugging Face; clone `Irennnne/DINOv3-IML`; get it running on 20 of our images | Plug into A's loader and folds; first ViT-B LoRA run on fold 0. Start downloading DiffSeg30k |
+| **C** (forensics and inference) | Two probe submissions (section 4, step 5); EDA notebook (section 5), especially the noise-residual check | `test.ipynb` skeleton that runs end to end with a dummy model and produces a valid CSV |
+
+Exit for day 2: one row in the experiment log from each person.
 
 ## 4. Phase 0 (17 to 18 Nov): foundations
 
@@ -97,9 +109,6 @@ Each person owns one track. All tracks share folds, metric, and logging, so resu
 - **Inference stack:** sliding-window prediction at native resolution, test-time augmentation, threshold search, post-processing, ensembling (section 9).
 - **Owns `test.ipynb` and `model.pth` from week 1**, not the last night (section 10).
 
-### If pretrained weights are forbidden
-Train a U-Net-style ConvNeXt from scratch at native-resolution crops with the noise stream, heavy copy-paste augmentation, and a longer schedule. Expect a lower ceiling; self-supervised pretraining on the 5,500 images themselves is the main lever.
-
 ## 7. Training recipe (shared defaults)
 
 Change one thing at a time from these defaults.
@@ -122,11 +131,11 @@ Change one thing at a time from these defaults.
 ## 8. Extra levers, in order of expected value
 
 1. **Higher resolution and sliding-window inference.** Usually the biggest single gain in localization.
-2. **Threshold and post-processing tuned on out-of-fold predictions** (section 9). Free points.
-3. **Ensemble of different families** (one hierarchical model + one DINOv3). Different errors, so they average well.
-4. **Pseudo-labelling the 500 public test images** with the ensemble, then retraining (only if the TA allows it).
-5. **External pretraining** (only if allowed): train first on public edit-localization data, then fine-tune on ours. Candidates: DiffSeg30k (on Hugging Face), PromptForge-350k, DEAL-300K, MagicBrush. Check availability; several are announced but not yet released.
-6. **Self-made synthetic data** (only if allowed): inpaint random regions of real photos with an open diffusion model and use the inpainting mask as the label.
+2. **External pretraining** (allowed): train first on public edit-localization data, then fine-tune on ours. DiffSeg30k is on Hugging Face now; PromptForge-350k, DEAL-300K and others are announced but check whether they are released. Measure it as one ablation: same model, with and without the pretraining stage, scored on our CV.
+3. **Threshold and post-processing tuned on out-of-fold predictions** (section 9). Free points.
+4. **Ensemble of different families** (one hierarchical model + one DINOv3). Different errors, so they average well.
+5. **Pseudo-labelling the 500 public test images** with the ensemble, then retraining. Disclose in the report.
+6. **Self-made synthetic data** (allowed): inpaint random regions of real photos with an open diffusion model and use the inpainting mask as the label. Costs GPU time; only if public external data falls short.
 
 ## 9. Inference and post-processing
 
@@ -137,12 +146,12 @@ All of this is fitted on saved out-of-fold probability maps, so it costs no GPU 
 - **Threshold:** sweep 0.20 to 0.60. Expect the optimum below 0.5 because of the recall term.
 - **Empty-mask rule:** set by the EDA and probe 1. If the data has no empty masks, never output one: when the thresholded mask is empty, fall back to the highest-probability blob. If empties exist, add an image-level classifier head and tune its cut-off separately.
 - **Clean-up:** remove blobs under a minimum area, fill holes, try a 1 to 3 pixel dilation. Each is kept only if CV improves.
-- **Ensemble:** average probabilities with weights fitted on out-of-fold predictions. Maximum 3 networks so the TA run stays fast.
+- **Ensemble:** average probabilities with weights fitted on out-of-fold predictions. The TA set no size or time limit, so the final ensemble can be all 5 fold models of 2 model families with full TTA. Self-imposed soft limit: the whole TA run finishes in under one hour on one GPU, so it never looks hung.
 
 ## 10. Final deliverable: do not lose the bonus here
 
 - `test.ipynb` follows the TA template exactly. We only fill in `build_model`, `load_model`, `predict_binary_mask`. The `mask_to_rle` cell stays untouched.
-- `model.pth` is a plain dictionary of tensors (the template loads with `weights_only=True`, which rejects pickled objects). For an ensemble: `{"model_a": state_dict, "model_b": state_dict}`. Save in half precision if size matters.
+- `model.pth` is a plain dictionary of tensors (the template loads with `weights_only=True`, which rejects pickled objects). For an ensemble (confirmed allowed): `{"segformer_f0": state_dict, ..., "dinov3_f4": state_dict}`. No size limit, but saving in half precision keeps the upload manageable.
 - Build the model with `pretrained=False`. The notebook must run **with no internet**.
 - Handle any image size, including images smaller than the crop and odd dimensions. The output must be exactly `(height, width)` with values 0 and 1.
 - Must also run on CPU and on a small GPU: batch size 1, mixed precision only when CUDA is present.
@@ -165,10 +174,14 @@ The score gates are estimates. If CV and the leaderboard disagree by more than 0
 
 ## 12. Team workflow
 
-- **Repo layout:** `src/` (data, models, losses, metric, inference), `configs/` (one YAML per experiment), `notebooks/` (EDA, report), `scripts/` (train, predict, submit). Notebooks call into `src/`; no copy-pasted training code.
+- **Repo layout:** see the root [README.md](../README.md). Each approach lives in its own `attempts/<name>/` folder; shared pieces are `shared/folds/`, `evaluation/` (scoring) and `submissions/` (Kaggle log).
 - **Environment:** Python 3.10, PyTorch 2.9, `timm`, `segmentation-models-pytorch`, `albumentations`, `opencv-python`, `pandas`, `wandb`. Managed with `uv`; versions pinned.
 - **Experiment log:** one shared Weights & Biases project (or one shared spreadsheet). Every run has an ID `E###`, owner, config file, git commit, fold, CV score, and leaderboard score if submitted. **A run that is not logged did not happen.** This log becomes the report's experiment section.
 - **Out-of-fold predictions:** every finalist saves its probability maps (8-bit PNG) to shared storage. Ensembling and threshold tuning need them.
+- **Working in parallel:** each person trains independently on their own track. What makes the results combinable is that everyone uses the same `folds.csv`, the same metric code from `src/`, and logs to the same experiment log. Without those three, two people's numbers cannot be compared or ensembled.
+- **Sharing checkpoints and predictions:** one private Kaggle dataset per finalist run (named `E###-<model>`), shared with all members. Kaggle notebooks attach it directly; the CityU servers pull it with `kaggle datasets download`. Code lives in git only; weights and predictions never go in git.
+- **GPU allocation:** each person's Kaggle quota is their own. The HPC account allows **one running job for the whole group**, so keep a shared rota (one line per day: who holds the slot). Default: Track B, the largest model, gets the HPC slot; A and C use Kaggle and the V100.
+- **HPC credentials:** shared privately within the team, never in the repo, notebooks or chat logs that get submitted.
 - **Git:** short-lived branch per experiment, small pull requests, one other member reviews. Never commit data or checkpoints.
 - **Kaggle submissions:** a shared, limited budget. Submit only when CV improves by at least 0.003, and record the CV and leaderboard pair each time.
 - **Stand-up:** 15 minutes daily: what ran, what the number was, what runs next. Decisions are made on CV numbers.
@@ -181,8 +194,8 @@ The score gates are estimates. If CV and the leaderboard disagree by more than 0
 | Overfitting the 500-image leaderboard | Select on 5-fold CV only |
 | CV leakage from sibling images | Grouped folds after the hash check |
 | TA notebook failure | Track C owns it from week 1; two clean dry runs |
-| Pretrained weights disallowed | Ask today; fallback in section 6 |
-| HPC queue delays | Kaggle quota as a floor; ablations on one fold |
+| TA machine has no internet or lacks `timm` | Model code copied into `test.ipynb`, `pretrained=False`, tested in a clean Colab |
+| HPC limits (1 job, 2 hours, daytime) | Checkpoint/resume in every script; Kaggle quota as a floor; ablations on one fold |
 | Reserved test set differs from training data | Keep one robust, less-tuned model in the ensemble; avoid over-fitted post-processing |
 | Last-week chaos | Hard freeze on 3 Dec |
 

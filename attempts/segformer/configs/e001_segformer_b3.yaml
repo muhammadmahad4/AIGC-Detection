@@ -1,0 +1,2 @@
+# E001: first baseline. SegFormer MiT-B3, 768 native crops, BCE+Dice, 30 epochs, fold 0.
+_base_: base.yaml
