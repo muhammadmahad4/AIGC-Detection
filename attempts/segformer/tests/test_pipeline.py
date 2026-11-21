@@ -31,6 +31,17 @@ def test_train_crops_shapes(tmp_path):
         assert set(y.unique().tolist()) <= {0.0, 1.0}
 
 
+def test_robust_augmentation_shapes(tmp_path):
+    df = _fake_dataset(tmp_path)
+    ds = TrainCrops(df, tmp_path, crop_size=128, scale_range=(0.75, 1.25), color_jitter=0.1)
+    for _ in range(10):
+        for i in range(len(ds)):
+            x, y = ds[i]
+            assert x.shape == (3, 128, 128) and y.shape == (1, 128, 128)
+            assert set(y.unique().tolist()) <= {0.0, 1.0}
+            assert torch.isfinite(x).all()
+
+
 def test_full_images_and_sliding_window(tmp_path):
     df = _fake_dataset(tmp_path)
     model = build_model({"arch": "segformer", "encoder": "mit_b0"}, pretrained=False).eval()

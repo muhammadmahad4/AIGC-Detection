@@ -106,7 +106,8 @@ def train(cfg, fold, run_dir, time_budget_min=None):
         va_df = va_df.iloc[: cfg["val"]["limit"]]
 
     tcfg, dcfg = cfg["train"], cfg["data"]
-    train_ds = TrainCrops(tr_df, image_dir, dcfg["crop_size"], dcfg["pos_crop_prob"])
+    train_ds = TrainCrops(tr_df, image_dir, dcfg["crop_size"], dcfg["pos_crop_prob"],
+                          scale_range=dcfg.get("scale_range"), color_jitter=dcfg.get("color_jitter", 0.0))
     nw = dcfg["num_workers"]
     train_dl = DataLoader(train_ds, batch_size=tcfg["batch_size"], shuffle=True, drop_last=True,
                           num_workers=nw, pin_memory=device.type == "cuda",

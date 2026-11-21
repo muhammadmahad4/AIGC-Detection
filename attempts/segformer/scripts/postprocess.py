@@ -62,6 +62,10 @@ def main():
     ap.add_argument("--test-probs", default=None, help="default <run-dir>/probs_test")
     ap.add_argument("--out", default=None, help="test submission CSV, default <run-dir>/submission_pp.csv")
     ap.add_argument("--limit", type=int, default=None, help="first N validation images only (debugging)")
+    ap.add_argument("--thr", type=float, default=None,
+                    help="force this threshold for the test CSV instead of the validation best")
+    ap.add_argument("--min-rel", type=float, default=None,
+                    help="force this min_rel for the test CSV instead of the validation best (Kaggle probe)")
     a = ap.parse_args()
 
     run = Path(a.run_dir)
@@ -105,6 +109,15 @@ def main():
           f"(mIoU {iou[t, m].mean():.5f}, mRecall {rec[t, m].mean():.5f}, gain {score[t, m] - score[t0, 0]:+.5f})")
     changed = (np.abs(iou[t, m] - iou[t0, 0]) > 1e-9).sum()
     print(f"Images whose score changed vs baseline: {changed} of {len(val_files)}")
+    if a.thr is not None or a.min_rel is not None:
+        thr = a.thr if a.thr is not None else thr
+        min_rel = a.min_rel if a.min_rel is not None else min_rel
+        if thr in THRESHOLDS and min_rel in MIN_RELS:
+            fs = score[THRESHOLDS.index(thr), MIN_RELS.index(min_rel)]
+            print(f"Forced for the test CSV: thr {thr}, min_rel {min_rel} (validation {fs:.5f}, "
+                  f"{fs - score[t0, 0]:+.5f} vs baseline)")
+        else:
+            print(f"Forced for the test CSV: thr {thr}, min_rel {min_rel} (not in the validation grid)")
 
     test_files = sorted(Path(a.test_probs or run / "probs_test").glob("*.png"))
     if not test_files:

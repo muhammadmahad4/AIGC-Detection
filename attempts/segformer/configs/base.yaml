@@ -4,6 +4,8 @@ data:
   folds_csv: ../../evaluation/folds_v1.csv           # shared by everyone; never regenerate
   crop_size: 768
   pos_crop_prob: 0.7
+  scale_range: null     # e.g. [0.75, 1.25]: random zoom of each crop (E002)
+  color_jitter: 0.0     # e.g. 0.1: brightness/contrast/saturation x [0.9, 1.1] (E002)
   num_workers: 8
 
 model:

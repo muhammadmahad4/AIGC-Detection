@@ -38,32 +38,53 @@ def _pad_to(img, mask, size):
     return img, mask
 
 
+def _color_jitter(img, strength, rng):
+    """Random brightness, contrast and saturation, each scaled by a factor in [1-s, 1+s]."""
+    x = img.astype(np.float32)
+    b, c, s = rng.uniform(1 - strength, 1 + strength, 3)
+    x = x * b
+    x = (x - x.mean()) * c + x.mean()
+    gray = x @ np.array([0.299, 0.587, 0.114], dtype=np.float32)
+    x = (x - gray[..., None]) * s + gray[..., None]
+    return np.clip(x, 0, 255).astype(np.uint8)
+
+
 class TrainCrops(Dataset):
     """One random native-resolution crop per image per epoch.
 
     With probability pos_crop_prob the crop is centred (with jitter) on a random edited pixel,
-    otherwise it is uniformly random. Augmentation: flips and 90-degree rotations only;
-    no resizing, blur or JPEG, which would erase the low-level traces we want the model to see.
+    otherwise it is uniformly random. Default augmentation: flips and 90-degree rotations only.
+
+    Optional robustness augmentation (E002), aimed at editors not seen in training:
+      scale_range=(lo, hi): take a crop of crop_size/s pixels and resize it to crop_size, with s
+        drawn from [lo, hi]. s > 1 zooms in, s < 1 zooms out.
+      color_jitter=s: brightness, contrast and saturation each scaled by a factor in [1-s, 1+s].
     """
 
-    def __init__(self, df, image_dir, crop_size=768, pos_crop_prob=0.7, augment=True):
+    def __init__(self, df, image_dir, crop_size=768, pos_crop_prob=0.7, augment=True,
+                 scale_range=None, color_jitter=0.0):
         self.df = df.reset_index(drop=True)
         self.image_dir = Path(image_dir)
         self.crop = crop_size
         self.pos_p = pos_crop_prob
         self.augment = augment
+        self.scale_range = scale_range
+        self.color_jitter = color_jitter
 
     def __len__(self):
         return len(self.df)
 
     def __getitem__(self, i):
         row = self.df.iloc[i]
+        rng = np.random.default_rng()
         img = load_image(self.image_dir / f"{row.ID}.webp")
         mask = rle_to_mask(row.annotation, row.height, row.width)
-        img, mask = _pad_to(img, mask, self.crop)
+        out = self.crop
+        c = out
+        if self.augment and self.scale_range:
+            c = max(32, int(round(out / rng.uniform(*self.scale_range))))
+        img, mask = _pad_to(img, mask, c)
         h, w = mask.shape
-        c = self.crop
-        rng = np.random.default_rng()
 
         if rng.random() < self.pos_p and mask.any():
             ys, xs = np.nonzero(mask)
@@ -77,8 +98,13 @@ class TrainCrops(Dataset):
             x0 = int(rng.integers(0, w - c + 1))
         img = img[y0:y0 + c, x0:x0 + c]
         mask = mask[y0:y0 + c, x0:x0 + c]
+        if c != out:
+            img = np.asarray(Image.fromarray(np.ascontiguousarray(img)).resize((out, out), Image.BILINEAR))
+            mask = np.asarray(Image.fromarray(np.ascontiguousarray(mask)).resize((out, out), Image.NEAREST))
 
         if self.augment:
+            if self.color_jitter:
+                img = _color_jitter(img, self.color_jitter, rng)
             if rng.random() < 0.5:
                 img, mask = img[:, ::-1], mask[:, ::-1]
             if rng.random() < 0.5:

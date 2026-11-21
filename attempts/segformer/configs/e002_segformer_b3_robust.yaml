@@ -1,0 +1,7 @@
+# E002: E001 + robustness augmentation, aimed at the two test editors not seen in training.
+# Only change vs E001: random zoom 0.75-1.25x per crop and mild colour jitter.
+# Compare on Kaggle with flip TTA against E001 + flip TTA, not on validation alone.
+_base_: base.yaml
+data:
+  scale_range: [0.75, 1.25]
+  color_jitter: 0.1
