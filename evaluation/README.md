@@ -1,7 +1,7 @@
 # Evaluation: score your work the same way as everyone else
 
 Kaggle has the test labels; we don't. To compare work locally, everyone scores predictions on the
-**same 1,000 training images**: fold 0 of [shared/folds/folds_v1.csv](../shared/folds/folds_v1.csv).
+**same 1,000 training images**: fold 0 of [folds_v1.csv](folds_v1.csv).
 Train on folds 1 to 4, predict fold 0, score with the script below. Same images, same metric, so
 everyone's numbers are directly comparable, whatever tool you used (Colab, notebook, HPC).
 
@@ -60,8 +60,25 @@ iou, recall = image_score(my_binary_mask, gt)
 - RLE: column-major order (down each column, then the next column), 1-based positions,
   `start length` pairs.
 
+## The split: folds_v1.csv
+
+The one train/validation split for the whole team. Columns: `ID`, `fold` (0 to 4), `area_frac`
+(share of the image that is edited).
+
+- 5 folds of 1,000 images, stratified by edited-area size, so every fold has the same mix of small
+  and large edits (median 4.8% in every fold).
+- Made once, with seed 4487, by `attempts/segformer/scripts/make_folds.py`.
+- **Validation = fold 0, training = folds 1 to 4**, unless you are deliberately doing full 5-fold
+  cross-validation. Training code reads this file too, to know which images to hold out.
+- Never regenerate or edit it. If we ever need a new split, it becomes `folds_v2.csv` and
+  everyone switches together.
+
+Read it with IDs as strings to keep leading zeros:
+`pd.read_csv("evaluation/folds_v1.csv", dtype={"ID": str})`.
+
 ## Files
 
+- `folds_v1.csv`: the split above
 - `rle.py`: `mask_to_rle` (copied verbatim from the TA template), `rle_to_mask`, `rle_problems`
 - `metric.py`: `image_score`, `competition_score`
 - `score.py`, `check_submission.py`: the two scripts above

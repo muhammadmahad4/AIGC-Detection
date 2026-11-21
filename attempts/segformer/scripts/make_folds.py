@@ -17,7 +17,7 @@ from aigc.folds import make_folds  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--train-csv", required=True)
-    ap.add_argument("--out", default="../../shared/folds/folds_v1.csv")
+    ap.add_argument("--out", default="../../evaluation/folds_v1.csv")
     a = ap.parse_args()
 
     df = pd.read_csv(a.train_csv, dtype={"ID": str, "annotation": str})

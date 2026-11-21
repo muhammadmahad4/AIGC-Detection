@@ -7,7 +7,7 @@ the bottom. This table is how we track progress and it feeds the report.
 
 **Before uploading:** `python evaluation/check_submission.py submissions/<file>.csv` must say "OK to upload."
 
-**Val score** = score on fold 0 of `shared/folds/folds_v1.csv`, from `evaluation/score.py` (or the
+**Val score** = score on fold 0 of `evaluation/folds_v1.csv`, from `evaluation/score.py` (or the
 same metric computed by your own code on the same images). It is how we compare work without
 using up Kaggle submissions.
 

@@ -102,7 +102,7 @@ locally if you copied it.
 4. Submit **from your attempt's folder**: `sbatch scripts/<your_script>.sh`. Inside the job,
    `$SLURM_SUBMIT_DIR` is the folder you submitted from.
 5. Read the data from `../../data/student_package_webp/` and the folds from
-   `../../shared/folds/folds_v1.csv`.
+   `../../evaluation/folds_v1.csv`.
 
 Rules for job scripts: request `--partition=coursework --gres=gpu:1 --time=02:00:00`; save
 checkpoints regularly if training can exceed 2 hours; write outputs inside your attempt folder.
@@ -147,7 +147,7 @@ mkdir -p AIGC-Detection/attempts/segformer/outputs AIGC-Detection/attempts/segfo
 mv AIGC-old/outputs/* AIGC-Detection/attempts/segformer/outputs/
 mv AIGC-old/logs/* AIGC-Detection/attempts/segformer/logs/
 # old run configs used top-level paths; point them at the new layout
-sed -i 's#data_dir: data/student_package_webp#data_dir: ../../data/student_package_webp#; s#folds_csv: folds/folds_v1.csv#folds_csv: ../../shared/folds/folds_v1.csv#' \
+sed -i 's#data_dir: data/student_package_webp#data_dir: ../../data/student_package_webp#; s#folds_csv: folds/folds_v1.csv#folds_csv: ../../evaluation/folds_v1.csv#' \
     AIGC-Detection/attempts/segformer/outputs/*/config.yaml
 
 # fresh environment (uses the download cache, so it is quick) + checks

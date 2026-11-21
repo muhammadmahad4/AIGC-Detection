@@ -174,7 +174,7 @@ The score gates are estimates. If CV and the leaderboard disagree by more than 0
 
 ## 12. Team workflow
 
-- **Repo layout:** see the root [README.md](../README.md). Each approach lives in its own `attempts/<name>/` folder; shared pieces are `shared/folds/`, `evaluation/` (scoring) and `submissions/` (Kaggle log).
+- **Repo layout:** see the root [README.md](../README.md). Each approach lives in its own `attempts/<name>/` folder; shared pieces are `evaluation/` (the fold split + scoring) and `submissions/` (Kaggle log).
 - **Environment:** Python 3.10, PyTorch 2.9, `timm`, `segmentation-models-pytorch`, `albumentations`, `opencv-python`, `pandas`, `wandb`. Managed with `uv`; versions pinned.
 - **Experiment log:** one shared Weights & Biases project (or one shared spreadsheet). Every run has an ID `E###`, owner, config file, git commit, fold, CV score, and leaderboard score if submitted. **A run that is not logged did not happen.** This log becomes the report's experiment section.
 - **Out-of-fold predictions:** every finalist saves its probability maps (8-bit PNG) to shared storage. Ensembling and threshold tuning need them.

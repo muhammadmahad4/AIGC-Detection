@@ -2,7 +2,7 @@
 
 A SegFormer segmentation model trained on native-resolution crops, run on the CityU HPC.
 Self-contained: its own Python environment (`pyproject.toml`, `uv.lock`), configs, scripts and tests.
-It reads the dataset from the repo-root `data/` folder and the shared folds from `shared/folds/`.
+It reads the dataset from the repo-root `data/` folder and the shared folds from `evaluation/folds_v1.csv`.
 
 | Run | Model | Setup | Val score (fold 0) | Kaggle public | Notes |
 |---|---|---|---|---|---|

@@ -25,7 +25,7 @@ the code actually ran.
 
 - **Data:** the dataset lives in the repo-root `data/student_package_webp/` (gitignored). From your
   folder that is `../../data/student_package_webp/`. On Colab, use your own copy.
-- **Folds:** always use [shared/folds/folds_v1.csv](../shared/folds/folds_v1.csv). Train on folds 1
+- **Folds:** always use [evaluation/folds_v1.csv](../evaluation/folds_v1.csv). Train on folds 1
   to 4, validate on fold 0. Never make your own split: scores on different images can't be compared.
 - **Scoring:** report scores from [evaluation/score.py](../evaluation/README.md), or your own code if
   it computes the same metric on the same fold-0 images.

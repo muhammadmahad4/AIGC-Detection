@@ -12,8 +12,7 @@ Score = 0.7 × mIoU + 0.3 × mRecall. **Deadline: 6 Dec 2026, 23:59.**
 | [attempts/](attempts/README.md) | Everyone's experiments, one folder per approach | **Yes: make your own folder** |
 | [submissions/](submissions/README.md) | Every CSV we upload to Kaggle + a log of scores | **Yes: every Kaggle upload** |
 | [report/](report/README.md) | Report notebook, figures, notes, slides | **Yes: report material** |
-| [evaluation/](evaluation/README.md) | Shared scoring scripts: score your predictions, check a CSV before upload | Use it; change only if all agree |
-| [shared/](shared/README.md) | The one train/validation split (`folds_v1.csv`) everyone must use | Don't edit |
+| [evaluation/](evaluation/README.md) | The one train/validation split everyone must use (`folds_v1.csv`) + scoring scripts: score your predictions, check a CSV before upload | Use it; never edit the split |
 | [hpc/](hpc/README.md) | How to use the CityU GPU cluster: commands, limits, git workflow | Add tips you learn |
 | [final/](final/README.md) | The Canvas deliverables: TA test template, checklist | Later, for the final package |
 | [docs/](docs/) | Course material, Kaggle pages, lectures, **[PLAN.md](docs/PLAN.md)** (strategy) | Rarely |
@@ -26,7 +25,7 @@ Score = 0.7 × mIoU + 0.3 × mRecall. **Deadline: 6 Dec 2026, 23:59.**
 README (what, how to run, results). Use any tool: Colab, Jupyter, the HPC. Rules in
 [attempts/README.md](attempts/README.md).
 
-**...know if my model is good.** Train on folds 1 to 4 of `shared/folds/folds_v1.csv`, predict
+**...know if my model is good.** Train on folds 1 to 4 of `evaluation/folds_v1.csv`, predict
 fold 0, save the predictions as `ID,Predicted`, then run
 `python evaluation/score.py my_preds.csv`. Everyone uses the same images, so scores compare fairly.
 Details: [evaluation/README.md](evaluation/README.md).

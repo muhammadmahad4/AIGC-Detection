@@ -1,7 +1,7 @@
 """Score a predictions CSV (Kaggle format: ID,Predicted) against the TRAINING labels.
 
 This is how we compare work locally: Kaggle has the test labels, we don't. Predict the images
-of one fold of shared/folds/folds_v1.csv (trained on the other folds), then:
+of one fold of evaluation/folds_v1.csv (trained on the other folds), then:
 
     python evaluation/score.py my_fold0_preds.csv                 # fold 0 (the default)
     python evaluation/score.py my_preds.csv --fold all            # every ID in the CSV
@@ -27,7 +27,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("predictions", help="CSV with columns ID,Predicted")
     ap.add_argument("--labels", default="data/student_package_webp/train.csv")
-    ap.add_argument("--folds", default="shared/folds/folds_v1.csv")
+    ap.add_argument("--folds", default="evaluation/folds_v1.csv")
     ap.add_argument("--fold", default="0", help="fold number, or 'all' to score every ID in the CSV")
     ap.add_argument("--per-image", default=None, help="write per-image IoU/Recall to this CSV")
     a = ap.parse_args()
