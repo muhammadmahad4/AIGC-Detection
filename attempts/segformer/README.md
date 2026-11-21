@@ -75,13 +75,16 @@ All commands run from this folder (`attempts/segformer`). HPC setup and job basi
 bash scripts/hpc_setup.sh       # once, on the HPC login node: environment, data, weights, tests
 
 # smoke test (minutes), then a real run (resubmits itself until done)
+rm -rf outputs/smoke_f0        # otherwise the smoke run "resumes" an old finished run and trains nothing
 sbatch --time=00:20:00 --export=ALL,CONFIG=configs/smoke.yaml,FOLD=0 scripts/slurm_train.sh
 sbatch --export=ALL,CONFIG=configs/e001_segformer_b3.yaml,FOLD=0 scripts/slurm_train.sh
 
 # after training: check the submission path reproduces the val score, then predict the test set
 sbatch scripts/slurm_predict.sh --run-dir outputs/e001_segformer_b3_f0 --split val
-sbatch scripts/slurm_predict.sh --run-dir outputs/e001_segformer_b3_f0
-#   -> outputs/e001_segformer_b3_f0/submission.csv; copy to submissions/ and log it there
+mkdir -p ../../outbox
+sbatch scripts/slurm_predict.sh --run-dir outputs/e001_segformer_b3_f0 \
+    --out ../../outbox/2026-11-21_omer_e001_segformer_b3.csv
+#   then fetch it to a laptop, upload, log and commit: hpc/README.md section 4, step 6
 ```
 
 `predict.py` options: `--hflip-tta` (average with a mirrored prediction), `--threshold 0.35`

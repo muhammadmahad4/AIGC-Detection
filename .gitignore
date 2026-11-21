@@ -8,6 +8,7 @@ data/
 # Model weights and training outputs (anywhere in the repo)
 checkpoints/
 outputs/
+outbox/
 logs/
 *.pth
 *.pt

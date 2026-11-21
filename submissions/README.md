@@ -7,6 +7,11 @@ the bottom. This table is how we track progress and it feeds the report.
 
 **Before uploading:** `python evaluation/check_submission.py submissions/<file>.csv` must say "OK to upload."
 
+**Made on the HPC?** Jobs write CSVs to `~/AIGC-Detection/outbox/` there. Fetch them all at once
+from your laptop (repo root), then upload, log and commit from the laptop:
+`scp "<acct>@burgundy.hpc.cityu.edu.hk:~/AIGC-Detection/outbox/*.csv" submissions/`
+(details: [hpc/README.md](../hpc/README.md), section 4, step 6).
+
 **Val score** = score on fold 0 of `evaluation/folds_v1.csv`, from `evaluation/score.py` (or the
 same metric computed by your own code on the same images). It is how we compare work without
 using up Kaggle submissions.
