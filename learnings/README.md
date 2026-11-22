@@ -20,6 +20,9 @@ running commands without the full picture. Numbers are as of 22 Nov 2026.
 15. [Why is our validation score higher than Kaggle?](#15-why-is-our-validation-score-higher-than-kaggle)
 16. [Glossary](#16-glossary)
 17. [How do ML, neural networks, transformers, SegFormer and MiT-B5 relate?](#17-how-do-ml-neural-networks-transformers-segformer-and-mit-b5-relate)
+18. [Both SegFormer and DINOv3 are transformers: are both fine-tuned?](#18-both-segformer-and-dinov3-are-transformers-are-both-fine-tuned)
+19. [How do we know MiT or DINOv3 is the best model? Could we try others?](#19-how-do-we-know-mit-or-dinov3-is-the-best-model-could-we-try-others)
+20. [Are there options beyond CNNs and transformers?](#20-are-there-options-beyond-cnns-and-transformers)
 
 ---
 
@@ -333,3 +336,72 @@ Machine learning          programs that learn patterns from examples instead of 
   (MiT = "Mix Transformer"). B3 and B5 work the same way; B5 has more layers.
 
 Car analogy: vehicles > cars > sedans > a specific model, and B3 vs B5 are two engine sizes of it.
+
+## 18. Both SegFormer and DINOv3 are transformers: are both fine-tuned?
+
+Yes. Both start from a pretrained model and keep training it on our 5,000 images. They differ in
+which pretrained model and in how much of it is trained:
+
+| | SegFormer (Omer, E001-E003) | DINOv3 + LoRA (Ashar) |
+|---|---|---|
+| Starting point | MiT encoder pretrained on ImageNet (1.3M labelled images) | DINOv3 ViT pretrained on over a billion unlabelled images |
+| What is trained | **Everything**: all 44.6M (B3) or 82M (B5) weights. "Full fine-tuning" | **Only small add-ons**: the 300M-weight model is frozen; LoRA adapters (about 9M) and the decoder learn. "Parameter-efficient fine-tuning" |
+| Protecting pretrained knowledge | Lower learning rate for the encoder (6e-5) than the new decoder (3e-4) | Freezing: the pretrained part cannot change |
+
+Why: SegFormer is small enough that training all of it is fast and stable with 5,000 images.
+DINOv3 ViT-L is about 7 times bigger; training all of it on 5,000 images is slow, memory-hungry and
+tends to overwrite what made it good, and the paper this approach comes from found LoRA beats full
+fine-tuning on small datasets. Neither starts from scratch.
+
+## 19. How do we know MiT or DINOv3 is the best model? Could we try others?
+
+We don't. Nobody can know without testing every option on this dataset. Both were chosen as strong,
+evidence-backed bets that are practical to run:
+
+- **MiT (SegFormer):** in LocateEdit-Bench (2026), the closest published benchmark to our task,
+  plain SegFormer beat specialised forensic models, and the runner-up (Mesorch) uses SegFormer's
+  encoder too. Pretrained weights are in a standard library and a run takes about 2.5 hours.
+- **DINOv3 + LoRA:** "DINOv3 Beats Specialized Detectors" (2026) reported large gains on forgery
+  benchmarks with this exact setup, and found LoRA works best with small datasets.
+
+Caveat: those benchmarks use different data and editors. Our own validation (0.963) vs test (0.940)
+gap shows how much that matters.
+
+Other options we could try, by swapping only the encoder in an otherwise identical recipe and
+comparing on fold 0:
+
+| Option | What it is | Why it might help |
+|---|---|---|
+| Swin Transformer + U-Net/UPerNet | Hierarchical transformer with a different attention design | Different family, keeps fine-detail stages |
+| ConvNeXt + U-Net | Modernised CNN that competes with transformers | Strong local texture, suits small edits |
+| SAM / SAM 2 encoder, fine-tuned | Meta's segmentation model | Very sharp boundaries (our weak spot on small edits); heavy |
+| DINOv2 | DINOv3's predecessor | Fallback if DINOv3 access or memory is a problem |
+
+Priority (22 Nov): with about 14 days and one shared GPU, at most 1-2 backbone swaps are affordable.
+Fixing small-edit precision (73% of E001's lost points come from edits under 5% of the image) and the
+ensemble (which gains most from *different* families) come first.
+
+## 20. Are there options beyond CNNs and transformers?
+
+Other model families exist, but none is a good bet this late:
+
+| Option | What it is | Verdict |
+|---|---|---|
+| State-space models (Mamba, VMamba, VM-UNet) | Newer architecture (2024) treating images as long sequences in linear time | Different, but immature: few pretrained weights, weak tooling |
+| Hybrid CNN + transformer (MaxViT, CoAtNet) | Convolutions for local detail, attention for context | Really a mix of the families we already have |
+| Classical forensics (noise inconsistency, sensor colour-filter traces, error-level analysis) | Hand-made detectors, no learning | Weak alone; error-level analysis needs JPEG and our images are lossless. Useful as extra input to a deep model |
+| Classical ML (random forests, SVMs on patch features) | Lecture-style methods | Far weaker for pixel masks; possible report baseline |
+| Generative reconstruction (e.g. diffusion reconstruction error) | AI-made regions reconstruct "too well" | Very heavy; test editors aren't models we can run |
+| Vision-language models (FakeShield, ManipShield) | Multimodal chat models that explain and localise edits | Heavy, rough pixel precision |
+
+More promising: changes that work with any model:
+1. **Noise-residual input ("forensic stream")**: add high-pass-filtered copies of the image as extra
+   input channels, as specialised detectors (MVSS-Net, TruFor) do. Fits E002's finding that fine
+   pixel detail carries the signal.
+2. **Training data from more editors** (allowed by the TA): public datasets such as DiffSeg30k, or
+   our own synthetic edits made by inpainting real photos with open models. Attacks the
+   validation-vs-test editor gap directly.
+3. **Careful pseudo-labelling on the test images** (only the most confident predictions).
+
+Recommendation (22 Nov): no third model family. If investing beyond the current plan, external data
+from more editors has the highest potential, then the noise-residual input.
