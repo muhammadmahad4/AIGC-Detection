@@ -1,0 +1,7 @@
+# E003: E001 with a bigger encoder: MiT-B5 (about 82M parameters vs 44.6M for B3).
+# Everything else identical to E001 (768 native crops, flips/rotations only, 30 epochs).
+# Pre-download the B5 ImageNet weights on the login node before submitting (see README).
+# Expected: about 1.7x slower than E001, so ~4.5-5 h in 3 chained 2-hour jobs.
+_base_: base.yaml
+model:
+  encoder: mit_b5
