@@ -23,6 +23,7 @@ running commands without the full picture. Numbers are as of 22 Nov 2026.
 18. [Both SegFormer and DINOv3 are transformers: are both fine-tuned?](#18-both-segformer-and-dinov3-are-transformers-are-both-fine-tuned)
 19. [How do we know MiT or DINOv3 is the best model? Could we try others?](#19-how-do-we-know-mit-or-dinov3-is-the-best-model-could-we-try-others)
 20. [Are there options beyond CNNs and transformers?](#20-are-there-options-beyond-cnns-and-transformers)
+21. [Why train on 4,000 images instead of all 5,000?](#21-why-train-on-4000-images-instead-of-all-5000)
 
 ---
 
@@ -405,3 +406,23 @@ More promising: changes that work with any model:
 
 Recommendation (22 Nov): no third model family. If investing beyond the current plan, external data
 from more editors has the highest potential, then the noise-residual input.
+
+## 21. Why train on 4,000 images instead of all 5,000?
+
+We train on folds 1-4 (4,000 images) and keep fold 0 (1,000) aside to measure the score honestly
+(the logs show `train=4000 val=1000`). Without held-out images we couldn't compare runs or choose the
+threshold and checkpoint.
+
+Using all 5,000 adds 25% more data. The gain from extra data shrinks as data grows (each doubling
+helps less than the last), so for a pretrained model already at 0.96 this typically buys a few
+thousandths: worth having, but not drastic.
+
+Plan:
+1. Find the best recipe with the 4,000 / 1,000 split.
+2. Retrain that exact recipe on all 5,000, reusing the threshold and epoch count from fold 0.
+3. Submit that model (it can't be validated; Kaggle checks it).
+
+Alternative: a **5-fold ensemble**. Train 5 models, each holding out a different fold, and average
+them. Every image trains 4 of the 5 models, every model keeps an honest validation score, and the
+averaging adds its own gain. Cost: 5 full runs (12+ hours for B3, about 22 for B5) on the shared GPU,
+so only for the final model if time allows.
