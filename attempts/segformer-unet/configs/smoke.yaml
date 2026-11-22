@@ -1,0 +1,17 @@
+# Smoke test: proves the pipeline runs end to end in a few minutes. Not a real experiment.
+_base_: base.yaml
+model:
+  encoder: mit_b0
+data:
+  crop_size: 256
+  num_workers: 2
+train:
+  epochs: 2
+  batch_size: 2
+  train_limit: 16
+  max_steps_per_epoch: 4
+val:
+  every: 1
+  tile: 256
+  batch_size: 4
+  limit: 4

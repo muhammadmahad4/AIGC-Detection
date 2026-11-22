@@ -1,0 +1,40 @@
+# Shared defaults (plan section 7). Experiment configs override only what they change.
+data:
+  data_dir: ../../data/student_package_webp       # repo-root data/; run from attempts/segformer
+  folds_csv: ../../evaluation/folds_v1.csv           # shared by everyone; never regenerate
+  crop_size: 768
+  pos_crop_prob: 0.7
+  scale_range: null     # e.g. [0.75, 1.25]: random zoom of each crop (E002)
+  color_jitter: 0.0     # e.g. 0.1: brightness/contrast/saturation x [0.9, 1.1] (E002)
+  num_workers: 8
+
+model:
+  arch: unet
+  encoder: mit_b5
+  encoder_weights: imagenet
+
+loss:
+  name: bce_dice
+  bce_weight: 1.0
+  dice_weight: 1.0
+  lovasz_weight: 0.0    # e.g. 1.0: add the Lovasz hinge loss, which directly optimises IoU (E004)
+
+train:
+  seed: 4487
+  epochs: 30
+  batch_size: 8
+  grad_accum: 1
+  lr: 0.0003              # decoder / head
+  encoder_lr_mult: 0.2    # encoder gets lr * 0.2 = 6e-5
+  weight_decay: 0.05
+  warmup_frac: 0.05
+  grad_clip: 1.0
+  ema_decay: 0.999
+
+val:
+  every: 5          # epochs; the last epoch is always validated
+  tile: 768
+  overlap: 0.25
+  batch_size: 8
+  hflip_tta: false
+  limit: null       # set e.g. 200 for quick ablations

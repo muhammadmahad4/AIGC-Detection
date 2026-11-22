@@ -1,0 +1,4 @@
+# E005: U-Net decoder + MiT-B5 encoder (the base.yaml defaults of this attempt).
+# Compared with E003 (SegFormer decoder + MiT-B5: val 0.9642, Kaggle 0.94948), so the only
+# difference is the decoder. If E004 (Lovasz) helps, a later run here adds lovasz_weight: 1.0.
+_base_: base.yaml
