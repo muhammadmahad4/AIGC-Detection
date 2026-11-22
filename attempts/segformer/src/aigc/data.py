@@ -99,8 +99,8 @@ class TrainCrops(Dataset):
         img = img[y0:y0 + c, x0:x0 + c]
         mask = mask[y0:y0 + c, x0:x0 + c]
         if c != out:
-            img = np.asarray(Image.fromarray(np.ascontiguousarray(img)).resize((out, out), Image.BILINEAR))
-            mask = np.asarray(Image.fromarray(np.ascontiguousarray(mask)).resize((out, out), Image.NEAREST))
+            img = np.array(Image.fromarray(np.ascontiguousarray(img)).resize((out, out), Image.BILINEAR))
+            mask = np.array(Image.fromarray(np.ascontiguousarray(mask)).resize((out, out), Image.NEAREST))
 
         if self.augment:
             if self.color_jitter:

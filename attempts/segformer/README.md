@@ -7,6 +7,9 @@ It reads the dataset from the repo-root `data/` folder and the shared folds from
 | Run | Model | Setup | Val score (fold 0) | Kaggle public | Notes |
 |---|---|---|---|---|---|
 | E001 | SegFormer MiT-B3 | 768 crops, 30 epochs, BCE+Dice | **0.9628** (mIoU 0.957, mRecall 0.976, thr 0.4) | **0.94034** | Gap of 0.022 between validation and Kaggle: test images behave differently (see below) |
+| E001 + flip TTA | same weights | prediction averaged with a mirrored copy | 0.9644 | **0.94104** | Current best. Flip TTA is now the default for every prediction |
+| E001 + cleanup | same weights, no TTA | drop regions < 5% of the largest | 0.9605 | 0.93923 | Worse on both: small extra regions are real |
+| E002 | SegFormer MiT-B3 | E001 + random zoom 0.75-1.25x + colour jitter ±10% | 0.9509 (thr 0.3) | 0.93375 (with flip TTA) | Worse on both: blurring fine pixel detail hurts, on the test editors too |
 
 ## What SegFormer is
 

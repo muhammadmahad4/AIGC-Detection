@@ -24,6 +24,9 @@ using up Kaggle submissions.
 |---|---|---|---|---|---|---|
 | ? | ? | (not saved) | ? | ? | 0.88701 | First submission of the group; whoever made it, please fill this row in |
 | 2026-11-21 | Omer | [2026-11-21_omer_e001_segformer_b3.csv](2026-11-21_omer_e001_segformer_b3.csv) | `attempts/segformer`, E001: SegFormer MiT-B3, 768 crops, 30 epochs, threshold 0.4 | 0.9628 | **0.94034** | Rank 14 on 21 Nov. Val vs Kaggle gap 0.022: test images differ from training images. Model: `2026-11-21_omer_segformer-b3_e001_val0.9628_kaggle0.9403` (Drive) |
+| 2026-11-22 | Omer | [2026-11-22_omer_e001_segformer_b3_hflip.csv](2026-11-22_omer_e001_segformer_b3_hflip.csv) | `attempts/segformer`, E001 + horizontal-flip TTA (same weights, prediction averaged with a mirrored copy), threshold 0.4 | 0.9644 | **0.94104** | +0.0017 on val, +0.0007 on Kaggle (within Kaggle noise of about 0.005). Kept as the default way of predicting. Model: same E001 folder (Drive) |
+| 2026-11-22 | Omer | [2026-11-22_omer_e001_segformer_b3_clean005.csv](2026-11-22_omer_e001_segformer_b3_clean005.csv) | `attempts/segformer`, E001 (no TTA) + cleanup: drop predicted regions smaller than 5% of the largest (`postprocess.py --min-rel 0.05`) | 0.9605 | 0.93923 | Probe, compare with 0.94034 (same model, no cleanup): -0.0011 on Kaggle, -0.003 on val. Small extra regions are mostly real edit pieces on test too. Cleanup dropped |
+| 2026-11-22 | Omer | [2026-11-22_omer_e002_segformer_b3_robust_hflip.csv](2026-11-22_omer_e002_segformer_b3_robust_hflip.csv) | `attempts/segformer`, E002: E001 + robustness augmentation (random zoom 0.75-1.25x, colour jitter ±10%), flip TTA, threshold 0.3 | 0.9509 | 0.93375 | Worse on both: -0.012 val, -0.0073 Kaggle vs E001 + flip TTA (0.94104). Fine pixel detail helps on the test editors too; blurring it hurts. Augmentation dropped. Model: `2026-11-22_omer_segformer-b3-robust_e002_val0.9509_kaggle0.9338` (Drive) |
 
 ## Notes
 
