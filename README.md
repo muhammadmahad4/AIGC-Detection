@@ -3,7 +3,22 @@
 **The task:** each image has a region edited by AI. We predict a mask marking the edited pixels.
 Score = 0.7 × mIoU + 0.3 × mRecall. **Deadline: 6 Dec 2026, 23:59.**
 
-**Where we are:** best Kaggle score **0.94034** (rank 14, 21 Nov). Top of the leaderboard is about 0.968.
+**Where we are:** best Kaggle score **0.94104** (SegFormer E001 + flip TTA, 22 Nov). Top of the leaderboard is about 0.968.
+
+**New to ML or to this project?** Read [learnings/README.md](learnings/README.md) first: a
+plain-language FAQ on the task, scoring, the models and our experiments. How the model names relate:
+
+```
+Machine learning          programs that learn patterns from examples instead of hand-written rules
+└─ Neural networks        ML models made of layers of adjustable numbers (weights); "deep learning"
+   ├─ CNNs                one design (architecture): small filters slide over the image
+   │  └─ ResNet           a specific CNN (Mahad)
+   └─ Transformers        another architecture, built around "attention": every part can look at every other part
+      ├─ ViT              transformer for images: cuts the image into patches
+      │  └─ DINOv3        a ViT pretrained by Meta on a billion images (Ashar)
+      └─ SegFormer        a transformer designed for segmentation (Omer)
+         └─ MiT-B0 … B5   size options of SegFormer's encoder: B3 = E001/E002, B5 = E003
+```
 
 ## Where things are
 
@@ -15,6 +30,7 @@ Score = 0.7 × mIoU + 0.3 × mRecall. **Deadline: 6 Dec 2026, 23:59.**
 | [evaluation/](evaluation/README.md) | The one train/validation split everyone must use (`folds_v1.csv`) + scoring scripts: score your predictions, check a CSV before upload | Use it; never edit the split |
 | [hpc/](hpc/README.md) | How to use the CityU GPU cluster: commands, limits, git workflow | Add tips you learn |
 | [final/](final/README.md) | The Canvas deliverables: TA test template, checklist | Later, for the final package |
+| [learnings/](learnings/README.md) | Plain-language FAQ: how the task, scoring, models and experiments work | Add answers to questions you had |
 | [docs/](docs/) | Course material, Kaggle pages, lectures, **[PLAN.md](docs/PLAN.md)** (strategy) | Rarely |
 | `data/` | The dataset (not in git, 15 GB). Unzip it here | Local only |
 | `checkpoints/` | Downloaded model weights (not in git). Every model we keep also goes to the [shared Google Drive models folder](https://drive.google.com/drive/folders/1VDtjXvMeXY79ZUuKRufu1ibrPEz5XuXg?usp=drive_link), named `date_who_method_run_valScore` ([how](hpc/README.md)) | Local only |
