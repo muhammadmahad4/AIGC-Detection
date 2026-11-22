@@ -10,10 +10,13 @@ cause (it reproduces the validation score). Three hypotheses, checked on 21 Nov 
 | 2b | **The confident mistakes are small false regions** (test predictions are more fragmented: 10.6% vs 7.1% of images with >5 regions, and about 20% larger) | Drop regions smaller than 5% of the largest ([postprocess.py](../../attempts/segformer/scripts/postprocess.py)), on val and as a Kaggle probe | **Ruled out.** Val -0.003, Kaggle -0.0011 (0.93923 vs 0.94034). The small regions are mostly real edit pieces, also on test. The mistakes are in the main regions (wrong extent or wrong place) |
 | 4 | **The model relies on editor-specific shortcuts** (exact scale / colour of the training editors' output) | E002: train with random zoom (0.75-1.25x) and colour jitter | **Ruled out.** Val -0.012, Kaggle -0.0073 (0.93375 vs 0.94104). Fine native-resolution detail is useful on the test editors too |
 
-**Does validation predict Kaggle?** In all three changes tested so far, validation and Kaggle moved
-in the same direction (flip TTA: both up; cleanup: both down; E002: both down), with Kaggle changes
-about half the size. So validation is a usable screen for ranking changes, even though its absolute
-level is about 0.02 too high.
+| 5 | **The model lacks capacity to generalise to new editors** | E003: MiT-B5 encoder (82M) instead of B3 (44.6M) | **Supported.** Val +0.0014 only, but Kaggle +0.0084 (0.94948 vs 0.94104): the gap shrank from 0.023 to 0.015. A bigger pretrained encoder transfers much better to the test editors |
+
+**Does validation predict Kaggle?** In all four changes tested so far, validation and Kaggle moved
+in the same direction (flip TTA: both up; cleanup: both down; E002: both down; E003: both up). But
+the size differs by change type: for E003 (model capacity) Kaggle moved six times more than
+validation. Validation uses the same editors as training, so it underestimates gains in
+generalisation. Use it to screen direction; judge generalisation changes on Kaggle.
 | 3 | **Test images differ globally** (size, compression, colour) | Image statistics, same survey | **Ruled out at this level.** Size, compression (bytes per pixel), brightness and saturation have the same distributions; test contrast is very slightly lower (median 0.234 vs 0.247) |
 
 So the difference is in the *edits*, not the photos: most likely the two test editors (Grok and
