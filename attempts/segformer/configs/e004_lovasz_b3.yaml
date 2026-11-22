@@ -1,0 +1,7 @@
+# E004: E001 + Lovasz hinge loss (loss = BCE + Dice + Lovasz). Only change vs E001.
+# Why: IoU is 70% of the metric; Lovasz optimises IoU directly, which tends to help small objects
+# and boundaries, where 73% of E001's lost validation points are (edits under 5% of the image).
+# B3 encoder to keep it cheap (~3 h) and comparable with E001 (val 0.9628, Kaggle 0.94104 with flip TTA).
+_base_: base.yaml
+loss:
+  lovasz_weight: 1.0

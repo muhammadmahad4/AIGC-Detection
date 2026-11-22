@@ -17,6 +17,7 @@ loss:
   name: bce_dice
   bce_weight: 1.0
   dice_weight: 1.0
+  lovasz_weight: 0.0    # e.g. 1.0: add the Lovasz hinge loss, which directly optimises IoU (E004)
 
 train:
   seed: 4487

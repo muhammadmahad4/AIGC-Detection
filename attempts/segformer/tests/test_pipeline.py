@@ -51,6 +51,19 @@ def test_full_images_and_sliding_window(tmp_path):
         assert torch.isfinite(prob).all() and prob.min() >= 0 and prob.max() <= 1
 
 
+def test_lovasz_loss():
+    from aigc.losses import lovasz_hinge
+    t = torch.zeros(2, 1, 16, 16); t[0, :, 4:8, 4:8] = 1           # second image has no edit
+    perfect = (t * 2 - 1) * 10                                     # confident and correct
+    wrong = -perfect
+    assert lovasz_hinge(perfect, t) < 1e-6
+    assert lovasz_hinge(wrong, t) > 1.0
+    lg = torch.randn(2, 1, 16, 16, requires_grad=True)
+    loss = BCEDice(lovasz_weight=1.0)(lg, t)
+    loss.backward()
+    assert torch.isfinite(loss) and torch.isfinite(lg.grad).all()
+
+
 def test_model_output_and_loss():
     model = build_model({"arch": "segformer", "encoder": "mit_b0"}, pretrained=False)
     x = torch.randn(2, 3, 128, 128)
