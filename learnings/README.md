@@ -24,6 +24,7 @@ running commands without the full picture. Numbers are as of 22 Nov 2026.
 19. [How do we know MiT or DINOv3 is the best model? Could we try others?](#19-how-do-we-know-mit-or-dinov3-is-the-best-model-could-we-try-others)
 20. [Are there options beyond CNNs and transformers?](#20-are-there-options-beyond-cnns-and-transformers)
 21. [Why train on 4,000 images instead of all 5,000?](#21-why-train-on-4000-images-instead-of-all-5000)
+22. [Is ImageNet a model? What does "pretrained on ImageNet-1k / 22k" mean?](#22-is-imagenet-a-model-what-does-pretrained-on-imagenet-1k--22k-mean)
 
 ---
 
@@ -426,3 +427,24 @@ Alternative: a **5-fold ensemble**. Train 5 models, each holding out a different
 them. Every image trains 4 of the 5 models, every model keeps an honest validation score, and the
 averaging adds its own gain. Cost: 5 full runs (12+ hours for B3, about 22 for B5) on the shared GPU,
 so only for the final model if time allows.
+
+## 22. Is ImageNet a model? What does "pretrained on ImageNet-1k / 22k" mean?
+
+**ImageNet is a dataset**, not a model: millions of photos, each labelled with what it shows
+("dog", "car", "mushroom"...).
+- **ImageNet-1k**: the commonly used subset, about 1.28 million photos in 1,000 categories.
+- **ImageNet-22k**: the full set, about 14 million photos in about 21,000 categories.
+
+"Pretrained on ImageNet" means the model was first trained to recognise those photos, which teaches
+it general visual features (edges, textures, shapes, objects), before we fine-tune it on our task.
+Any architecture can be pretrained on it:
+
+| Model | Family | Pretraining |
+|---|---|---|
+| MiT (SegFormer encoder, E001-E005) | Transformer | ImageNet-1k |
+| ResNet (Mahad) | CNN | ImageNet-1k |
+| ConvNeXt (possible E006) | CNN (modern) | ImageNet-22k available: about 10x more images |
+| DINOv3 (Ashar) | Transformer (ViT) | Not ImageNet: over a billion unlabelled images, self-supervised |
+
+E003 showed that a bigger pretrained encoder transfers much better to the unseen test editors; more
+or better pretraining data is the next thing to test along that axis.
