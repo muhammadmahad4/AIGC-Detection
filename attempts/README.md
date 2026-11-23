@@ -6,8 +6,8 @@ the code actually ran.
 
 | Folder | Owner | Approach | Best val score (fold 0) | Status |
 |---|---|---|---|---|
-| [segformer/](segformer/README.md) | Omer | SegFormer (MiT-B3/B5 transformer, fully fine-tuned), native-resolution crops, HPC | 0.9642 (Kaggle **0.94948**, E003 B5) | E001-E003 done, E004 (Lovasz loss) next |
-| [segformer-unet/](segformer-unet/README.md) | Omer | Same MiT encoder with a U-Net decoder, for sharper small-edit boundaries | pending | E005 ready |
+| [segformer/](segformer/README.md) | Omer | SegFormer (MiT-B3/B5 transformer, fully fine-tuned), native-resolution crops, HPC | 0.9642 (Kaggle **0.94948**, E003 B5) | E001-E004 done (Lovasz helps: 0.94576 on B3), E005 (B5 + Lovasz) running |
+| [segformer-unet/](segformer-unet/README.md) | Omer | Same MiT encoder with a U-Net decoder, for sharper small-edit boundaries | pending | E006 (U-Net + B5 + Lovasz) after E005 |
 | *your folder* | | | | |
 
 ## Adding your attempt
