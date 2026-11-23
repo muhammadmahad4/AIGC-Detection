@@ -6,7 +6,7 @@ architectural change: the **decoder**. The encoder is still a fully fine-tuned M
 
 | Run | Model | Setup | Val score (fold 0) | Kaggle public | Notes |
 |---|---|---|---|---|---|
-| E005 | U-Net decoder + MiT-B5 | E003 recipe, decoder swapped | pending | pending | Compare with E003: val 0.9642, Kaggle 0.94948 |
+| E006 | U-Net decoder + MiT-B5 + Lovasz | E005 recipe, decoder swapped | pending | pending | Compare with E005 (SegFormer decoder + B5 + Lovasz, in attempts/segformer) |
 
 ## Why a U-Net decoder
 
@@ -24,7 +24,7 @@ resolution.
 ## Differences from attempts/segformer
 
 - `configs/base.yaml`: `model.arch: unet`, `model.encoder: mit_b5`. Everything else identical,
-  including the Lovasz option (`loss.lovasz_weight`, off by default).
+  including the Lovasz option (`loss.lovasz_weight`, off by default; E006 turns it on).
 - Code in `src/`, `scripts/`, `tests/` is the same as segformer on 23 Nov. Fixes made in one folder
   must be copied to the other by hand.
 
@@ -34,10 +34,10 @@ resolution.
 cd ~/AIGC-Detection/attempts/segformer-unet
 bash scripts/hpc_setup.sh      # once: environment (fast, uses the uv cache), checks, tests
 rm -rf outputs/smoke_f0 && sbatch --time=00:20:00 --export=ALL,CONFIG=configs/smoke.yaml,FOLD=0 scripts/slurm_train.sh
-sbatch --export=ALL,CONFIG=configs/e005_unet_b5.yaml,FOLD=0 scripts/slurm_train.sh
+sbatch --export=ALL,CONFIG=configs/e006_unet_lovasz_b5.yaml,FOLD=0 scripts/slurm_train.sh
 # after training:
-sbatch scripts/slurm_predict.sh --run-dir outputs/e005_unet_b5_f0 --hflip-tta \
-    --out ../../outbox/<date>_omer_e005_unet_b5_hflip.csv
+sbatch scripts/slurm_predict.sh --run-dir outputs/e006_unet_lovasz_b5_f0 --hflip-tta \
+    --out ../../outbox/<date>_omer_e006_unet_lovasz_b5_hflip.csv
 ```
 
 Everything else (outputs, resume, prediction options, analysis scripts): see

@@ -1,0 +1,8 @@
+# E005: the two changes that helped on Kaggle, combined: MiT-B5 encoder (E003) + Lovasz loss (E004).
+# Compare with E003 (B5, no Lovasz: val 0.9642, Kaggle 0.94948).
+# Expected: about 5 h in 3 chained 2-hour jobs (B5 ~439 s/epoch, Lovasz adds a little).
+_base_: base.yaml
+model:
+  encoder: mit_b5
+loss:
+  lovasz_weight: 1.0
