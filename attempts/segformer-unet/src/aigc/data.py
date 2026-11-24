@@ -77,7 +77,10 @@ class TrainCrops(Dataset):
     def __getitem__(self, i):
         row = self.df.iloc[i]
         rng = np.random.default_rng()
-        img = load_image(self.image_dir / f"{row.ID}.webp")
+        # Optional per-row image folder: pseudo-labelled test images live outside train/images (E008)
+        image_dir = Path(row["image_dir"]) if "image_dir" in row.index and isinstance(row["image_dir"], str) \
+            else self.image_dir
+        img = load_image(image_dir / f"{row.ID}.webp")
         mask = rle_to_mask(row.annotation, row.height, row.width)
         out = self.crop
         c = out

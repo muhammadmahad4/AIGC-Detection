@@ -7,6 +7,8 @@ data:
   scale_range: null     # e.g. [0.75, 1.25]: random zoom of each crop (E002)
   color_jitter: 0.0     # e.g. 0.1: brightness/contrast/saturation x [0.9, 1.1] (E002)
   num_workers: 8
+  pseudo_csv: null      # e.g. outputs/pseudo/e007_test_pseudo.csv from scripts/make_pseudo.py (E008)
+  pseudo_repeat: 1      # how many times each pseudo-labelled image appears per epoch
 
 model:
   arch: unet

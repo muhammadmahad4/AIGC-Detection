@@ -106,6 +106,14 @@ def train(cfg, fold, run_dir, time_budget_min=None):
         va_df = va_df.iloc[: cfg["val"]["limit"]]
 
     tcfg, dcfg = cfg["train"], cfg["data"]
+    n_pseudo = 0
+    if dcfg.get("pseudo_csv"):
+        # Pseudo-labelled public test images (E008): added to training only, never to validation.
+        ps = pd.read_csv(dcfg["pseudo_csv"], dtype={"ID": str, "annotation": str})
+        ps = ps[["ID", "annotation", "height", "width"]].assign(image_dir=str(data_dir / "test" / "images"))
+        ps = pd.concat([ps] * int(dcfg.get("pseudo_repeat", 1)), ignore_index=True)
+        n_pseudo = len(ps)
+        tr_df = pd.concat([tr_df.assign(image_dir=str(image_dir)), ps], ignore_index=True)
     train_ds = TrainCrops(tr_df, image_dir, dcfg["crop_size"], dcfg["pos_crop_prob"],
                           scale_range=dcfg.get("scale_range"), color_jitter=dcfg.get("color_jitter", 0.0))
     nw = dcfg["num_workers"]
@@ -154,10 +162,11 @@ def train(cfg, fold, run_dir, time_budget_min=None):
     else:
         (run_dir / "config.yaml").write_text(yaml.safe_dump(cfg, sort_keys=False))
         meta = {"fold": fold, "git_commit": _git_commit(), "params_total": total_p,
-                "params_trainable": trainable_p, "n_train": len(tr_df), "n_val": len(va_df)}
+                "params_trainable": trainable_p, "n_train": len(tr_df), "n_pseudo": n_pseudo,
+                "n_val": len(va_df)}
         (run_dir / "meta.json").write_text(json.dumps(meta, indent=2))
 
-    print(f"device={device} amp={amp_dtype} train={len(tr_df)} val={len(va_df)} "
+    print(f"device={device} amp={amp_dtype} train={len(tr_df)} (pseudo={n_pseudo}) val={len(va_df)} "
           f"steps/epoch={steps_per_epoch} params={total_p/1e6:.1f}M", flush=True)
 
     metrics_path = run_dir / "metrics.csv"

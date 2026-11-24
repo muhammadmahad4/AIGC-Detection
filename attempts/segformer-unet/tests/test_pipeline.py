@@ -72,3 +72,32 @@ def test_model_output_and_loss():
     loss = BCEDice()(out, torch.zeros_like(out))
     loss.backward()
     assert torch.isfinite(loss)
+
+
+def test_pseudo_labels_and_mixed_image_dirs(tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    from make_pseudo import pseudo_label
+    from aigc.rle import rle_to_mask
+
+    # pseudo_label: threshold rule, never-empty fallback, confidence
+    p = np.zeros((40, 50), np.uint8); p[10:20, 10:20] = 250; p[20:22, 10:20] = 128
+    mask, conf = pseudo_label(p, 0.4)
+    assert mask.sum() == 120 and 0 < conf < 1
+    weak = np.full((8, 8), 20, np.uint8); weak[2, 2] = 60
+    mask, _ = pseudo_label(weak, 0.4)
+    assert mask.sum() >= 1                                  # never empty
+
+    # TrainCrops reads each row from its own image_dir (train and test folders mixed)
+    tr, te = tmp_path / "train", tmp_path / "test"
+    tr.mkdir(); te.mkdir()
+    df_tr, df_te = _fake_dataset(tr), _fake_dataset(te, sizes=((200, 260),))
+    df_te["ID"] = "009999"
+    (te / "000000.webp").rename(te / "009999.webp")
+    df = pd.concat([df_tr.assign(image_dir=str(tr)), df_te.assign(image_dir=str(te))], ignore_index=True)
+    ds = TrainCrops(df, tmp_path / "missing", crop_size=128)
+    for i in range(len(ds)):
+        x, y = ds[i]
+        assert x.shape == (3, 128, 128) and y.shape == (1, 128, 128)
+    assert rle_to_mask(df.annotation[2], 200, 260).sum() > 0

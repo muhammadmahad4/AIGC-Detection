@@ -7,7 +7,8 @@ architectural change: the **decoder**. The encoder is still a fully fine-tuned M
 | Run | Model | Setup | Val score (fold 0) | Kaggle public | Notes |
 |---|---|---|---|---|---|
 | E006 | U-Net decoder + MiT-B5 + Lovasz | E005 recipe, decoder swapped | **0.9672** (epoch 29, thr 0.4, mIoU 0.963, mRecall 0.978) | **0.94979** (with flip TTA) | New best. vs E005 (only the decoder differs): +0.0020 val, +0.0024 Kaggle |
-| E007 | U-Net decoder + MiT-B5 + Lovasz | E006 trained for **50 epochs** instead of 30 | pending | pending | E006's best epoch was its last, still rising. ~8 h in 5 jobs |
+| E007 | U-Net decoder + MiT-B5 + Lovasz | E006 trained for **50 epochs** instead of 30 | **0.9702** (epoch 44, thr 0.4, mIoU 0.966, mRecall 0.981) | **0.95435** (with flip TTA) | **New best, rank 10.** +0.0030 val, +0.0046 Kaggle vs E006. Val flat from epoch 39 (0.9699 → 0.9702 → 0.9702): 50 epochs is about the limit. ~8 h in 5 jobs |
+| E008 | U-Net decoder + MiT-B5 + Lovasz | E007 + **pseudo-labelled public test images** (E007's predictions, most confident 80%) | pending | pending | Teaches the test editors (Grok, Step1X). `scripts/make_pseudo.py`. Kaggle slightly optimistic: it trains on those 500 images. ~9 h |
 
 ## Why a U-Net decoder
 
@@ -28,6 +29,12 @@ resolution.
   including the Lovasz option (`loss.lovasz_weight`, off by default; E006 turns it on).
 - Code in `src/`, `scripts/`, `tests/` is the same as segformer on 23 Nov. Fixes made in one folder
   must be copied to the other by hand.
+
+## Pseudo-labels (E008)
+
+`scripts/make_pseudo.py` turns a run's saved test probability maps (`predict.py --save-probs`) into
+a training CSV: same threshold and never-empty rule as the submission, keeping the most confident
+80% of images. Set `data.pseudo_csv` in a config to add them to training (validation is unchanged).
 
 ## Commands (HPC, from this folder)
 

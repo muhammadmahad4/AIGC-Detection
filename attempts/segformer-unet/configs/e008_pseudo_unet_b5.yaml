@@ -1,0 +1,13 @@
+# E008: E007 (U-Net + MiT-B5 + Lovasz, 50 epochs) + pseudo-labelled public test images.
+# Teacher: E007 (val 0.9702, Kaggle 0.95435). Its test predictions, filtered to the most confident
+# 80% (scripts/make_pseudo.py), are added to the 4,000 training images. Validation is unchanged
+# (fold 0, training images only), so it shows whether the pseudo-labels hurt; Kaggle shows the gain,
+# slightly optimistic because the model has trained on those same 500 images.
+# Expected: ~4,400 images -> ~520 s/epoch + 10 validations = about 9 h, 5-6 chained jobs.
+_base_: base.yaml
+data:
+  pseudo_csv: outputs/pseudo/e007_test_pseudo.csv
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 50
