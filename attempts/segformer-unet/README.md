@@ -6,7 +6,8 @@ architectural change: the **decoder**. The encoder is still a fully fine-tuned M
 
 | Run | Model | Setup | Val score (fold 0) | Kaggle public | Notes |
 |---|---|---|---|---|---|
-| E006 | U-Net decoder + MiT-B5 + Lovasz | E005 recipe, decoder swapped | pending | pending | Compare with E005 (SegFormer decoder + B5 + Lovasz, in attempts/segformer) |
+| E006 | U-Net decoder + MiT-B5 + Lovasz | E005 recipe, decoder swapped | **0.9672** (epoch 29, thr 0.4, mIoU 0.963, mRecall 0.978) | **0.94979** (with flip TTA) | New best. vs E005 (only the decoder differs): +0.0020 val, +0.0024 Kaggle |
+| E007 | U-Net decoder + MiT-B5 + Lovasz | E006 trained for **50 epochs** instead of 30 | pending | pending | E006's best epoch was its last, still rising. ~8 h in 5 jobs |
 
 ## Why a U-Net decoder
 

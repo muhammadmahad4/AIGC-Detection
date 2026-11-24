@@ -1,0 +1,9 @@
+# E007: E006 (U-Net + MiT-B5 + Lovasz) trained longer: 50 epochs instead of 30.
+# Why: E006's best epoch was its last (29) and validation was still rising (0.9652 at 19,
+# 0.9667 at 24, 0.9672 at 29). The cosine schedule stretches over the longer run.
+# Expected: ~470 s/epoch + 10 validations of ~8 min = about 8 h, in 5 chained 2-hour jobs.
+_base_: base.yaml
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 50
