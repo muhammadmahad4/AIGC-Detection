@@ -12,7 +12,7 @@ It reads the dataset from the repo-root `data/` folder and the shared folds from
 | E002 | SegFormer MiT-B3 | E001 + random zoom 0.75-1.25x + colour jitter ±10% | 0.9509 (thr 0.3) | 0.93375 (with flip TTA) | Worse on both: blurring fine pixel detail hurts, on the test editors too |
 | E003 | SegFormer **MiT-B5** (82.0M) | E001 recipe, bigger encoder | **0.9642** (thr 0.35, mIoU 0.958, mRecall 0.978) | **0.94948** (with flip TTA) | **Current best.** +0.0014 val but +0.0084 Kaggle vs E001: capacity helps most on the unseen test editors. ~1.65x training time (439 s/epoch, ~4.5 h in 3 jobs) |
 | E004 | SegFormer MiT-B3 | E001 + **Lovasz loss** (loss = BCE + Dice + Lovasz) | 0.9637 (thr 0.45, mIoU 0.958, mRecall 0.977) | **0.94576** (with flip TTA) | +0.0047 Kaggle vs E001 (0.94104), +0.0009 val: Lovasz helps, again mostly on the test editors. Kept. Lovasz optimises IoU directly; targets small edits (73% of E001's lost points are edits under 5% of the image) |
-| E005 | SegFormer **MiT-B5** | E003 + **Lovasz loss**: the two changes that helped on Kaggle, combined | pending | pending | Compare with E003 (0.94948). ~5 h in 3 jobs |
+| E005 | SegFormer **MiT-B5** | E003 + **Lovasz loss**: the two changes that helped on Kaggle, combined | **0.9652** (epoch 24, thr 0.45, mIoU 0.960, mRecall 0.977) | 0.94741 (with flip TTA) | -0.0021 vs E003 on Kaggle, +0.0010 on val: both differences are about one image out of 500 or 1,000, i.e. noise. Test masks match E003's (median IoU 0.995); they differ on ~9 hard images |
 
 The U-Net decoder experiment (E006, compared with E005) has its own folder: [attempts/segformer-unet](../segformer-unet/README.md).
 
