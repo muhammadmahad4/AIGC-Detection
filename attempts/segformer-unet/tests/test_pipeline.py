@@ -101,3 +101,21 @@ def test_pseudo_labels_and_mixed_image_dirs(tmp_path):
         x, y = ds[i]
         assert x.shape == (3, 128, 128) and y.shape == (1, 128, 128)
     assert rle_to_mask(df.annotation[2], 200, 260).sum() > 0
+
+
+def test_tta8_undoes_each_view():
+    from aigc.infer import _d4, _d4_inv
+    t = torch.arange(2 * 1 * 5 * 5, dtype=torch.float32).reshape(2, 1, 5, 5)
+    views = {(k, f) for k in range(4) for f in (False, True)}
+    outs = [_d4(t, k, f) for k, f in views]
+    assert len({tuple(o.flatten().tolist()) for o in outs}) == 8          # 8 distinct views
+    for k, f in views:
+        assert torch.equal(_d4_inv(_d4(t, k, f), k, f), t)               # each one undone exactly
+
+    # A per-pixel model is unaffected by flips/rotations, so tta8 must give the same map as no TTA,
+    # including on a non-square image with several overlapping tiles.
+    model = torch.nn.Conv2d(3, 1, 1).eval()
+    x = torch.randn(1, 3, 150, 230)
+    p0 = predict_prob(model, x, tile=96, overlap=0.25, batch_size=4)
+    p8 = predict_prob(model, x, tile=96, overlap=0.25, batch_size=4, tta8=True)
+    assert p8.shape == (150, 230) and torch.allclose(p0, p8, atol=1e-5)

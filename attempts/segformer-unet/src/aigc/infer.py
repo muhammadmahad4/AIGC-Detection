@@ -1,6 +1,7 @@
 """Full-resolution inference: sliding window with Gaussian blending.
 
-TODO (Track C): more TTA (vflip, rot90, multi-scale), post-processing, ensembling.
+TTA: horizontal flip (hflip_tta) or all 8 flips/rotations (tta8). Tiles are square, so rotations
+keep their shape.
 """
 
 import torch
@@ -22,9 +23,22 @@ def _gaussian_window(tile, device, sigma_frac=0.25):
     return (w / w.max()).clamp_min(1e-3)
 
 
+def _d4(t, k, flip):
+    """One of the 8 flip/rotation views of a batch of square tiles."""
+    return torch.rot90(t.flip(-1) if flip else t, k, dims=(-2, -1))
+
+
+def _d4_inv(t, k, flip):
+    t = torch.rot90(t, -k, dims=(-2, -1))
+    return t.flip(-1) if flip else t
+
+
 @torch.no_grad()
-def predict_prob(model, x, tile=768, overlap=0.25, batch_size=8, hflip_tta=False, amp_dtype=None):
-    """x: (1, 3, H, W) normalized tensor on the model's device. Returns (H, W) float32 probabilities."""
+def predict_prob(model, x, tile=768, overlap=0.25, batch_size=8, hflip_tta=False, amp_dtype=None,
+                 tta8=False):
+    """x: (1, 3, H, W) normalized tensor on the model's device. Returns (H, W) float32 probabilities.
+    hflip_tta: average logits with a mirrored copy (2 passes). tta8: average over all 8 flip/rotation
+    views of each tile (8 passes, ~4x slower than hflip; E009). tta8 overrides hflip_tta."""
     _, _, h, w = x.shape
     ph, pw = max(0, tile - h), max(0, tile - w)
     if ph or pw:
@@ -42,8 +56,12 @@ def predict_prob(model, x, tile=768, overlap=0.25, batch_size=8, hflip_tta=False
         chunk = coords[i:i + batch_size]
         tiles = torch.cat([x[:, :, y:y + tile, xx:xx + tile] for y, xx in chunk])
         with torch.autocast(device_type=x.device.type, dtype=amp_dtype, enabled=amp_dtype is not None):
-            logits = model(tiles).float()
-            if hflip_tta:
+            if tta8:
+                logits = sum(_d4_inv(model(_d4(tiles, k, f)).float(), k, f)
+                             for k in range(4) for f in (False, True)) / 8
+            else:
+                logits = model(tiles).float()
+            if hflip_tta and not tta8:
                 logits = (logits + model(tiles.flip(-1)).float().flip(-1)) / 2
         probs = torch.sigmoid(logits[:, 0])
         for p, (y, xx) in zip(probs, chunk):

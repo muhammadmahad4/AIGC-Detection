@@ -8,7 +8,8 @@ architectural change: the **decoder**. The encoder is still a fully fine-tuned M
 |---|---|---|---|---|---|
 | E006 | U-Net decoder + MiT-B5 + Lovasz | E005 recipe, decoder swapped | **0.9672** (epoch 29, thr 0.4, mIoU 0.963, mRecall 0.978) | **0.94979** (with flip TTA) | New best. vs E005 (only the decoder differs): +0.0020 val, +0.0024 Kaggle |
 | E007 | U-Net decoder + MiT-B5 + Lovasz | E006 trained for **50 epochs** instead of 30 | **0.9702** (epoch 44, thr 0.4, mIoU 0.966, mRecall 0.981) | **0.95435** (with flip TTA) | **New best, rank 10.** +0.0030 val, +0.0046 Kaggle vs E006. Val flat from epoch 39 (0.9699 → 0.9702 → 0.9702): 50 epochs is about the limit. ~8 h in 5 jobs |
-| E008 | U-Net decoder + MiT-B5 + Lovasz | E007 + **pseudo-labelled public test images** (E007's predictions, most confident 80%) | pending | pending | Teaches the test editors (Grok, Step1X). `scripts/make_pseudo.py`. Kaggle slightly optimistic: it trains on those 500 images. ~9 h |
+| E008 | U-Net decoder + MiT-B5 + Lovasz | E007 + **pseudo-labelled public test images** (E007's predictions, most confident 80%) | 0.9699 (epoch 39) | **0.96052** (with flip TTA) | **New best.** +0.0062 Kaggle vs E007, val unchanged (-0.0003): the gain is on the test editors (Grok, Step1X), as intended. Kaggle slightly optimistic: it trained on those 500 images. ~9 h |
+| E009 | E008 weights | **8-way TTA** (all flips + 90° rotations) instead of one flip; prediction only | pending | pending | `predict.py --tta8`, ~4x slower prediction (~40 min for test) |
 
 ## Why a U-Net decoder
 
@@ -29,6 +30,19 @@ resolution.
   including the Lovasz option (`loss.lovasz_weight`, off by default; E006 turns it on).
 - Code in `src/`, `scripts/`, `tests/` is the same as segformer on 23 Nov. Fixes made in one folder
   must be copied to the other by hand.
+
+## Next runs (decided 25 Nov 2026)
+
+Kaggle public is the target (it is built like the hidden test set). In this order:
+
+1. **E008** (done, Kaggle 0.96052): pseudo-labels from E007. Kept 400 of 500 test images (confidence >= 0.844;
+   quantiles 10/25/50/75%: 0.726 / 0.881 / 0.951 / 0.980).
+2. **E009: 8-way TTA** (flips + 90° rotations, instead of one horizontal flip), prediction only,
+   on the best model so far (E007 or E008). Needs a `predict.py` option.
+3. **E010: bigger encoder** (ConvNeXt-Large or Swin-Large, ImageNet-22k, with the U-Net decoder),
+   ~12 h. Check on the laptop first which encoders fit and how fast they run.
+4. **E011: 1024 crops** instead of 768, for more context. ~12 h.
+5. Then `omer-final` (best recipe on all 5,000 images + pseudo-labels), and ensembling in the last week.
 
 ## Pseudo-labels (E008)
 

@@ -48,6 +48,8 @@ def main():
     ap.add_argument("--data-dir", default=None, help="defaults to the run's data.data_dir")
     ap.add_argument("--threshold", type=float, default=None, help="defaults to best.json best_thr")
     ap.add_argument("--hflip-tta", action="store_true")
+    ap.add_argument("--tta8", action="store_true",
+                    help="average all 8 flips/rotations (~4x slower than --hflip-tta; use sbatch --time=01:30:00)")
     ap.add_argument("--out", default=None, help="defaults to <run-dir>/submission.csv")
     ap.add_argument("--save-probs", default=None, help="folder for 8-bit PNG probability maps")
     ap.add_argument("--limit", type=int, default=None, help="only the first N images (debugging)")
@@ -78,7 +80,7 @@ def main():
         Path(a.save_probs).mkdir(parents=True, exist_ok=True)
 
     print(f"run={run_dir.name} split={a.split} images={len(df)} threshold={thr} "
-          f"hflip_tta={a.hflip_tta} device={device}", flush=True)
+          f"hflip_tta={a.hflip_tta} tta8={a.tta8} device={device}", flush=True)
 
     rows, scores, t0 = [], [], time.time()
     for k, row in enumerate(df.itertuples(index=False), 1):
@@ -86,7 +88,8 @@ def main():
         h, w = img.shape[:2]
         x = normalize(img)[None].to(device)
         prob = predict_prob(model, x, tile=vcfg["tile"], overlap=vcfg["overlap"],
-                            batch_size=vcfg["batch_size"], hflip_tta=a.hflip_tta, amp_dtype=amp)
+                            batch_size=vcfg["batch_size"], hflip_tta=a.hflip_tta, amp_dtype=amp,
+                            tta8=a.tta8)
         mask = binarize(prob, thr).cpu().numpy().astype(np.uint8)
         if mask.shape != (h, w):
             raise ValueError(f"{row.ID}: mask {mask.shape} != image {(h, w)}")
