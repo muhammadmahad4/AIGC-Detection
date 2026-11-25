@@ -16,3 +16,9 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "job=$SLURM_JOB_ID node=$(hostname) args=$* start=$(date)"
 uv run --frozen python scripts/predict.py "$@"
 echo "exit=$? end=$(date)"
+
+# Part of a training chain (slurm_train.sh with PREDICT_AFTER=1): start the next run now.
+if [ -n "${NEXT_CONFIG:-}" ]; then
+    echo "Starting the next run: $NEXT_CONFIG"
+    sbatch --export=ALL,CONFIG="$NEXT_CONFIG",FOLD="${FOLD:-0}",NEXT_CONFIG= scripts/slurm_train.sh
+fi

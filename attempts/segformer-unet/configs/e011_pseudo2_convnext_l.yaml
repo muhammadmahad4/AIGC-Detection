@@ -1,0 +1,20 @@
+# E011: bigger encoder. ConvNeXt-Large (203M parameters with the U-Net decoder, vs 84.7M for MiT-B5),
+# pretrained on ImageNet-22k (14M images, vs 1.3M for MiT's ImageNet-1k). Capacity gave our biggest
+# single Kaggle jump so far (B3 -> B5: +0.008). Same pseudo-labels as E010 (labeller E008, shown twice).
+# Cost: ~2x MiT-B5 per step, so 30 epochs (not 50) and validation every 10 epochs to fit ~11 h.
+# Batch 4 x 2 accumulation steps = same effective batch of 8, with half the GPU memory.
+# Pre-download the weights on the login node first (see README "Next runs").
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+data:
+  pseudo_csv: outputs/pseudo/e008_test_pseudo.csv
+  pseudo_repeat: 2
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 30
+  batch_size: 4
+  grad_accum: 2
+val:
+  every: 10

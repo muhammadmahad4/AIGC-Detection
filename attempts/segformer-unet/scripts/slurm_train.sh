@@ -1,6 +1,9 @@
 #!/bin/bash
 # Submit from attempts/segformer-unet (logs/ and outputs/ are created there):
 #   sbatch --export=ALL,CONFIG=configs/e001_segformer_b3.yaml,FOLD=0 scripts/slurm_train.sh
+# Two runs back to back: add NEXT_CONFIG=configs/<next>.yaml; it is queued when the first finishes.
+# Add PREDICT_AFTER=1 to also predict the test set (8-way TTA) after each run, before the next one:
+#   sbatch --export=ALL,CONFIG=configs/a.yaml,NEXT_CONFIG=configs/b.yaml,PREDICT_AFTER=1,FOLD=0 scripts/slurm_train.sh
 # The coursework partition allows 2 hours per job. Training saves every epoch and exits with
 # code 3 shortly before the limit; this script then resubmits itself to continue.
 #SBATCH --job-name=aigc
@@ -28,5 +31,17 @@ echo "exit=$code end=$(date)"
 if [ "$code" -eq 3 ]; then
     echo "Resubmitting to continue training."
     sbatch --export=ALL,CONFIG="$CONFIG",FOLD="$FOLD" scripts/slurm_train.sh
+elif [ "$code" -eq 0 ] && [ -n "${PREDICT_AFTER:-}" ]; then
+    # Predict the test set (8-way TTA, probability maps saved) as its own job. That job queues
+    # NEXT_CONFIG when it ends, so at most 2 jobs exist at any time (account limit).
+    RUN="$(basename "$CONFIG" .yaml)_f$FOLD"
+    echo "Finished. Queuing test prediction for $RUN, then: ${NEXT_CONFIG:-nothing}"
+    sbatch --time=02:00:00 --export=ALL scripts/slurm_predict.sh --run-dir "outputs/$RUN" --tta8 \
+        --save-probs "outputs/$RUN/probs_test" --out "../../outbox/$(date +%F)_omer_${RUN}_tta8.csv"
+elif [ "$code" -eq 0 ] && [ -n "${NEXT_CONFIG:-}" ]; then
+    # Queue the next run only when this one is finished: the account runs one job at a time, and
+    # a second chain waiting in the queue would block this chain's resubmission.
+    echo "Finished. Starting the next run: $NEXT_CONFIG"
+    sbatch --export=ALL,CONFIG="$NEXT_CONFIG",FOLD="$FOLD",NEXT_CONFIG= scripts/slurm_train.sh
 fi
 exit $code

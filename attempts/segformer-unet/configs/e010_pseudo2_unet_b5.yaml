@@ -1,0 +1,13 @@
+# E010: second round of pseudo-labelling. Same recipe as E008 (U-Net + MiT-B5 + Lovasz, 50 epochs),
+# but the labeller is E008 (Kaggle 0.96052) instead of E007 (0.95435): more accurate pseudo-labels.
+# Each pseudo-labelled test image is shown twice per epoch (pseudo_repeat 2), so the two test editors
+# make up ~17% of training instead of ~9%.
+# Expected: 4,000 + 2 x 400 = 4,800 crops/epoch -> ~565 s/epoch + 10 validations = about 9 h.
+_base_: base.yaml
+data:
+  pseudo_csv: outputs/pseudo/e008_test_pseudo.csv
+  pseudo_repeat: 2
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 50

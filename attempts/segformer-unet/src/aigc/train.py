@@ -176,7 +176,10 @@ def train(cfg, fold, run_dir, time_budget_min=None):
     for epoch in range(start_epoch, tcfg["epochs"]):
         is_val_epoch = (epoch + 1) % val_every == 0 or epoch == tcfg["epochs"] - 1
         if time_budget_min and last_train_time is not None:
-            need = last_train_time + ((last_val_time or 0) if is_val_epoch else 0) + 60
+            # Before the first validation of this job, assume it takes as long as a training epoch
+            # (B5: 480 s val vs 520 s train); assuming 0 lets a slow validation overrun the Slurm limit.
+            val_estimate = last_val_time if last_val_time is not None else last_train_time
+            need = last_train_time + (val_estimate if is_val_epoch else 0) + 60
             if (time.time() - t_start) + need > time_budget_min * 60:
                 print(f"Time budget reached before epoch {epoch}; exiting for resume.", flush=True)
                 return EXIT_RESUME
