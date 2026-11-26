@@ -1,0 +1,19 @@
+# E012: E011 with pseudo-labels round 3. The only change vs E011 is the labeller:
+# E011 itself (ConvNeXt-L, Kaggle 0.97287, 8-way TTA maps) instead of E008 (SegFormer B5, 0.96052).
+# Labels: scripts/make_pseudo.py on outputs/e011_pseudo2_convnext_l_f0/probs_test, threshold 0.4
+# (E011's best_thr), most confident 80% (default), shown twice per epoch as before.
+# Everything else is E011's exact recipe, including 30 epochs (kept until explicitly changed).
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+data:
+  pseudo_csv: outputs/pseudo/e011_test_pseudo.csv
+  pseudo_repeat: 2
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 30
+  batch_size: 4
+  grad_accum: 2
+val:
+  every: 10
