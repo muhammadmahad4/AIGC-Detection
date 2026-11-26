@@ -5,7 +5,16 @@ import torch.nn as nn
 
 
 def build_model(cfg, pretrained=True):
-    """cfg: the `model` section of a config. Set pretrained=False in test.ipynb (no internet there)."""
+    """cfg: the `model` section of a config. Set pretrained=False in test.ipynb (no internet there).
+    cfg["highpass"]: add the SRM high-pass residual stem (E013) to the encoder's first convolution."""
+    model = _build(cfg, pretrained)
+    if cfg.get("highpass"):
+        from .highpass import add_highpass
+        add_highpass(model)
+    return model
+
+
+def _build(cfg, pretrained):
     arch = cfg["arch"]
     weights = cfg.get("encoder_weights", "imagenet") if pretrained else None
 

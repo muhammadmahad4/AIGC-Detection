@@ -1,0 +1,20 @@
+# E013: E012 + high-pass residual stem (Group 31, 1st place: +0.042 on SegFormer).
+# 30 fixed SRM high-pass filters x R,G,B = 90 residual maps feed ConvNeXt's first convolution
+# (4x4, stride 4) through a zero-initialised extra weight (src/aigc/highpass.py). At step 0 the model
+# is exactly the pretrained one. The new weight trains at the decoder learning rate.
+# Only change vs E012: model.highpass. 30 epochs, as E011/E012.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  highpass: true
+data:
+  pseudo_csv: outputs/pseudo/e011_test_pseudo.csv
+  pseudo_repeat: 2
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 30
+  batch_size: 4
+  grad_accum: 2
+val:
+  every: 10

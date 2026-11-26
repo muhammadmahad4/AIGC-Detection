@@ -140,8 +140,11 @@ def train(cfg, fold, run_dir, time_budget_min=None):
         p.requires_grad_(False)
     total_p, trainable_p = count_params(model)
 
-    enc = [p for n, p in model.named_parameters() if n.startswith("encoder.")]
-    rest = [p for n, p in model.named_parameters() if not n.startswith("encoder.")]
+    # The new high-pass weights (E013) start at zero: give them the full decoder learning rate,
+    # not the 5x smaller pretrained-encoder rate, so they can grow.
+    is_enc = lambda n: n.startswith("encoder.") and "highpass_weight" not in n  # noqa: E731
+    enc = [p for n, p in model.named_parameters() if is_enc(n)]
+    rest = [p for n, p in model.named_parameters() if not is_enc(n)]
     lr = tcfg["lr"]
     opt = torch.optim.AdamW([
         {"params": enc, "lr": lr * tcfg.get("encoder_lr_mult", 1.0)},

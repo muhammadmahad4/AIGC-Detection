@@ -129,3 +129,29 @@ def test_compact_state_keeps_large_values_in_fp32():
     assert out["running_var"].dtype == torch.float32           # 7e4 would be inf in fp16
     assert torch.isfinite(out["running_var"]).all() and out["running_var"][1] == 7e4
     assert out["n"].dtype == torch.int64
+
+
+def test_highpass_stem():
+    import copy
+    from aigc.highpass import srm_kernels, HighPassStem, add_highpass
+    k = srm_kernels()
+    assert k.shape == (30, 5, 5) and np.allclose(k.reshape(30, -1).sum(1), 0, atol=1e-6)        # all high-pass
+    assert len({tuple(x.ravel().round(4)) for x in k}) == 30                           # all distinct
+
+    torch.manual_seed(0)
+    for enc in ["mit_b0", "tu-convnext_atto"]:
+        base = build_model({"arch": "unet", "encoder": enc}, pretrained=False).eval()
+        hp = add_highpass(copy.deepcopy(base)).eval()          # same weights + the zero-init stem
+        names = [n for n, _ in hp.named_parameters() if "highpass_weight" in n]
+        assert len(names) == 1 and names[0].startswith("encoder.")
+        build_model({"arch": "unet", "encoder": enc, "highpass": True}, pretrained=False)  # config path
+        stems = [m for m in hp.modules() if isinstance(m, HighPassStem)]
+        assert len(stems) == 1
+        x = torch.randn(1, 3, 64, 64)
+        with torch.no_grad():
+            assert torch.allclose(base(x), hp(x), atol=1e-5)       # zero-init: same output at step 0
+        hp.train()
+        hp(x).mean().backward()
+        assert stems[0].highpass_weight.grad.abs().sum() > 0       # and it can learn
+        r = stems[0].residuals(x)
+        assert r.shape == (1, 90, 64, 64) and r.abs().max() <= 1
