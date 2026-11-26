@@ -35,6 +35,10 @@ def load_run(run_dir, device):
     cfg = yaml.safe_load((run_dir / "config.yaml").read_text())
     model = build_model(cfg["model"], pretrained=False)
     state = torch.load(run_dir / "best.pth", map_location="cpu", weights_only=True)
+    broken = [k for k, v in state.items() if v.is_floating_point() and not torch.isfinite(v).all()]
+    if broken:
+        raise ValueError(f"best.pth has inf/NaN in {broken[:5]} (fp16 overflow). "
+                         f"Rebuild it: python scripts/export_best.py --run-dir {run_dir}")
     model.load_state_dict(state)  # fp16 weights are cast to the model's fp32 parameters
     best = json.loads((run_dir / "best.json").read_text())
     meta = json.loads((run_dir / "meta.json").read_text())

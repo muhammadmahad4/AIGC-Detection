@@ -52,6 +52,19 @@ def _ema_update(ema, model, decay):
         e.copy_(b)
 
 
+def compact_state(state):
+    """State dict for best.pth: fp16 where it is safe, fp32 where values exceed the fp16 range
+    (|x| > 65,504 becomes inf). ConvNeXt-L's decoder BatchNorm running_var overflowed in E011,
+    which zeroed 210 channels at inference and dropped the score from 0.979 to 0.54."""
+    out = {}
+    for k, v in state.items():
+        if v.is_floating_point() and torch.isfinite(v).all() and v.abs().max() < 6e4:
+            out[k] = v.half()
+        else:
+            out[k] = v.float() if v.is_floating_point() else v
+    return out
+
+
 def _first(batch):
     return batch[0]
 
@@ -217,8 +230,7 @@ def train(cfg, fold, run_dir, time_budget_min=None):
             row.update(summary); row["val_sec"] = round(last_val_time, 1)
             if summary["score@best"] > best_score:
                 best_score = summary["score@best"]
-                torch.save({k: v.half() if v.is_floating_point() else v
-                            for k, v in ema.state_dict().items()}, run_dir / "best.pth")
+                torch.save(compact_state(ema.state_dict()), run_dir / "best.pth")
                 per_image.to_csv(run_dir / "best_val_per_image.csv", index=False)
                 (run_dir / "best.json").write_text(json.dumps({"epoch": epoch, **summary}, indent=2))
 

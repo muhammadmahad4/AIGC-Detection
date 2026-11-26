@@ -119,3 +119,13 @@ def test_tta8_undoes_each_view():
     p0 = predict_prob(model, x, tile=96, overlap=0.25, batch_size=4)
     p8 = predict_prob(model, x, tile=96, overlap=0.25, batch_size=4, tta8=True)
     assert p8.shape == (150, 230) and torch.allclose(p0, p8, atol=1e-5)
+
+
+def test_compact_state_keeps_large_values_in_fp32():
+    from aigc.train import compact_state
+    state = {"w": torch.randn(4, 4), "running_var": torch.tensor([1.0, 7e4, 2.0]), "n": torch.tensor(5)}
+    out = compact_state(state)
+    assert out["w"].dtype == torch.float16                     # ordinary weights shrink
+    assert out["running_var"].dtype == torch.float32           # 7e4 would be inf in fp16
+    assert torch.isfinite(out["running_var"]).all() and out["running_var"][1] == 7e4
+    assert out["n"].dtype == torch.int64
