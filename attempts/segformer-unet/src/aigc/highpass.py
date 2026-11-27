@@ -80,14 +80,39 @@ class HighPassStem(nn.Module):
                             dilation=self.conv.dilation)
 
 
-def add_highpass(model: nn.Module) -> nn.Module:
-    """Replace the first 3-channel Conv2d inside model.encoder with a HighPassStem (in place)."""
+class ExtraInputStem(nn.Module):
+    """Wraps the encoder's first convolution for an input of 3 + n_extra channels (E015: JPEG-trace maps):
+    conv(rgb) + conv_extra(extra), conv_extra zero-initialised, so at step 0 the model is the RGB one."""
+
+    def __init__(self, conv: nn.Conv2d, n_extra: int):
+        super().__init__()
+        assert conv.in_channels == 3 and conv.groups == 1
+        self.conv = conv
+        self.extra_weight = nn.Parameter(torch.zeros(conv.out_channels, n_extra, *conv.kernel_size))
+
+    def forward(self, x):
+        y = self.conv(x[:, :3])
+        return y + F.conv2d(x[:, 3:], self.extra_weight, stride=self.conv.stride,
+                            padding=self.conv.padding, dilation=self.conv.dilation)
+
+
+def _replace_first_conv(model, make):
     for name, mod in model.encoder.named_modules():
         if isinstance(mod, nn.Conv2d) and mod.in_channels == 3:
             parent = model.encoder
             parts = name.split(".")
             for p in parts[:-1]:
                 parent = getattr(parent, p)
-            setattr(parent, parts[-1], HighPassStem(mod))
+            setattr(parent, parts[-1], make(mod))
             return model
     raise ValueError("no 3-channel Conv2d found in the encoder")
+
+
+def add_highpass(model: nn.Module) -> nn.Module:
+    """Replace the first 3-channel Conv2d inside model.encoder with a HighPassStem (in place)."""
+    return _replace_first_conv(model, HighPassStem)
+
+
+def add_extra_inputs(model: nn.Module, n_extra: int) -> nn.Module:
+    """Let the model take 3 + n_extra input channels through a zero-initialised extra stem weight."""
+    return _replace_first_conv(model, lambda conv: ExtraInputStem(conv, n_extra))

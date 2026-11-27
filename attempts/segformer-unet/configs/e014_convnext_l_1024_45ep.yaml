@@ -1,0 +1,22 @@
+# E014: E012 + 1024x1024 crops + 45 epochs (two changes, as instructed 27 Nov).
+# Base E012: ConvNeXt-L 22k + U-Net + Lovasz, pseudo-labels round 3 (labeller E011), shown twice.
+# 1024 crops: more context per crop (Group 3's first big win; Group 4: bigger photo, bigger gain).
+# Batch 2 x 4 accumulation = the same effective batch of 8, with ~1.8x the pixels per crop.
+# Validation tiles 1024 (batch 4) to match. Expected ~700 s/epoch -> ~9.5 h, then ~25 min prediction.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+data:
+  crop_size: 1024
+  pseudo_csv: outputs/pseudo/e011_test_pseudo.csv
+  pseudo_repeat: 2
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 45
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4

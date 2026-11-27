@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from aigc.data import load_image, normalize, read_train_csv  # noqa: E402
 from aigc.infer import predict_prob  # noqa: E402
+from aigc.jpegtrace import aux_maps  # noqa: E402
 from aigc.metric import binarize, image_score  # noqa: E402
 from aigc.models import build_model  # noqa: E402
 from aigc.rle import mask_to_rle, rle_to_mask  # noqa: E402
@@ -90,6 +91,8 @@ def main():
     for k, row in enumerate(df.itertuples(index=False), 1):
         img = load_image(image_dir / f"{row.ID}.webp")
         h, w = img.shape[:2]
+        if cfg["data"].get("aux"):   # E015: JPEG-trace maps, computed exactly as for the training cache
+            img = np.concatenate([img, aux_maps(img)], axis=-1)
         x = normalize(img)[None].to(device)
         prob = predict_prob(model, x, tile=vcfg["tile"], overlap=vcfg["overlap"],
                             batch_size=vcfg["batch_size"], hflip_tta=a.hflip_tta, amp_dtype=amp,

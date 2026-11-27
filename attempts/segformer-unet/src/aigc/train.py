@@ -74,7 +74,7 @@ def validate(model, val_df, image_dir, device, cfg, amp_dtype):
     """Full-resolution sliding-window validation. Returns summary dict and per-image score table."""
     model.eval()
     vcfg = cfg["val"]
-    dl = DataLoader(FullImages(val_df, image_dir), batch_size=1, shuffle=False,
+    dl = DataLoader(FullImages(val_df, image_dir, aux_dir=aux_dir(cfg)), batch_size=1, shuffle=False,
                     num_workers=cfg["data"]["num_workers"], collate_fn=_first)
     ious, recalls, ids = [], [], []
     for x, m, image_id in dl:
@@ -94,6 +94,11 @@ def validate(model, val_df, image_dir, device, cfg, amp_dtype):
         "miou@best": float(ious[:, best].mean()), "mrecall@best": float(recalls[:, best].mean()),
     }
     return summary, per_image
+
+
+def aux_dir(cfg):
+    """Folder of cached JPEG-trace maps when the config uses them (E015), else None."""
+    return cfg["data"].get("aux_dir", "outputs/aux_jpeg") if cfg["data"].get("aux") else None
 
 
 def train(cfg, fold, run_dir, time_budget_min=None):
@@ -127,8 +132,16 @@ def train(cfg, fold, run_dir, time_budget_min=None):
         ps = pd.concat([ps] * int(dcfg.get("pseudo_repeat", 1)), ignore_index=True)
         n_pseudo = len(ps)
         tr_df = pd.concat([tr_df.assign(image_dir=str(image_dir)), ps], ignore_index=True)
+    if aux_dir(cfg):
+        # E015: JPEG-trace maps for every training, pseudo-label and validation image, computed once
+        from .jpegtrace import ensure_aux
+        has_dir = "image_dir" in tr_df.columns
+        rows = [(r.ID, Path(r.image_dir) if has_dir and isinstance(r.image_dir, str) else image_dir)
+                for r in tr_df.itertuples()] + [(r.ID, image_dir) for r in va_df.itertuples()]
+        ensure_aux(rows, aux_dir(cfg), workers=dcfg["num_workers"])
     train_ds = TrainCrops(tr_df, image_dir, dcfg["crop_size"], dcfg["pos_crop_prob"],
-                          scale_range=dcfg.get("scale_range"), color_jitter=dcfg.get("color_jitter", 0.0))
+                          scale_range=dcfg.get("scale_range"), color_jitter=dcfg.get("color_jitter", 0.0),
+                          aux_dir=aux_dir(cfg))
     nw = dcfg["num_workers"]
     train_dl = DataLoader(train_ds, batch_size=tcfg["batch_size"], shuffle=True, drop_last=True,
                           num_workers=nw, pin_memory=device.type == "cuda",
@@ -142,7 +155,8 @@ def train(cfg, fold, run_dir, time_budget_min=None):
 
     # The new high-pass weights (E013) start at zero: give them the full decoder learning rate,
     # not the 5x smaller pretrained-encoder rate, so they can grow.
-    is_enc = lambda n: n.startswith("encoder.") and "highpass_weight" not in n  # noqa: E731
+    is_enc = lambda n: (n.startswith("encoder.") and "highpass_weight" not in n  # noqa: E731
+                        and "extra_weight" not in n)
     enc = [p for n, p in model.named_parameters() if is_enc(n)]
     rest = [p for n, p in model.named_parameters() if not is_enc(n)]
     lr = tcfg["lr"]

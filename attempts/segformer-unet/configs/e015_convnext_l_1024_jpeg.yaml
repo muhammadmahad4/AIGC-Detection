@@ -1,0 +1,29 @@
+# E015: E014 + JPEG-trace input channels (src/aigc/jpegtrace.py).
+# Two maps per image, computed from the image alone (no training, no labels):
+#   1. DCT-lattice consistency per 8x8 block (Group 31): untouched pixels keep the source JPEG's
+#      quantisation lattice, regenerated pixels do not.
+#   2. Colour table (Group 29): can this exact RGB value come out of a JPEG decoder?
+# They enter ConvNeXt's first convolution through a zero-initialised extra weight (decoder learning
+# rate), so at step 0 the model is exactly the RGB one. The maps for all training/validation images
+# are computed once at the start of the job (~15-30 min) and cached in outputs/aux_jpeg/.
+# Only change vs E014: data.aux + model.extra_in.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  extra_in: 2
+data:
+  crop_size: 1024
+  pseudo_csv: outputs/pseudo/e011_test_pseudo.csv
+  pseudo_repeat: 2
+  aux: true
+  aux_dir: outputs/aux_jpeg
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 45
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4

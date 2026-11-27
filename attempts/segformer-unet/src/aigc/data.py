@@ -24,9 +24,19 @@ def load_image(path):
 
 
 def normalize(img_uint8):
-    """(H, W, 3) uint8 -> (3, H, W) float32 tensor, ImageNet-normalized."""
-    x = (img_uint8.astype(np.float32) / 255.0 - MEAN) / STD
+    """(H, W, 3) uint8 -> (3, H, W) float32 tensor, ImageNet-normalized.
+    (H, W, 3 + k) uint8 (image + k aux maps, E015): aux channels are scaled to [-1, 1]."""
+    x = img_uint8.astype(np.float32) / 255.0
+    x[..., :3] = (x[..., :3] - MEAN) / STD
+    if x.shape[-1] > 3:
+        x[..., 3:] = x[..., 3:] * 2 - 1
     return torch.from_numpy(np.ascontiguousarray(x.transpose(2, 0, 1)))
+
+
+def load_aux(aux_dir, image_id):
+    """Cached JPEG-trace maps (aigc.jpegtrace.ensure_aux): (H, W, 2) uint8."""
+    with Image.open(Path(aux_dir) / f"{image_id}.png") as im:
+        return np.asarray(im.convert("LA"))
 
 
 def _pad_to(img, mask, size):
@@ -62,7 +72,7 @@ class TrainCrops(Dataset):
     """
 
     def __init__(self, df, image_dir, crop_size=768, pos_crop_prob=0.7, augment=True,
-                 scale_range=None, color_jitter=0.0):
+                 scale_range=None, color_jitter=0.0, aux_dir=None):
         self.df = df.reset_index(drop=True)
         self.image_dir = Path(image_dir)
         self.crop = crop_size
@@ -70,6 +80,7 @@ class TrainCrops(Dataset):
         self.augment = augment
         self.scale_range = scale_range
         self.color_jitter = color_jitter
+        self.aux_dir = aux_dir   # E015: cached JPEG-trace maps appended as extra channels
 
     def __len__(self):
         return len(self.df)
@@ -81,6 +92,8 @@ class TrainCrops(Dataset):
         image_dir = Path(row["image_dir"]) if "image_dir" in row.index and isinstance(row["image_dir"], str) \
             else self.image_dir
         img = load_image(image_dir / f"{row.ID}.webp")
+        if self.aux_dir:   # aux maps ride along with the image through every crop, flip and rotation
+            img = np.concatenate([img, load_aux(self.aux_dir, row.ID)], axis=-1)
         mask = rle_to_mask(row.annotation, row.height, row.width)
         out = self.crop
         c = out
@@ -107,7 +120,7 @@ class TrainCrops(Dataset):
 
         if self.augment:
             if self.color_jitter:
-                img = _color_jitter(img, self.color_jitter, rng)
+                img = np.concatenate([_color_jitter(img[..., :3], self.color_jitter, rng), img[..., 3:]], -1)
             if rng.random() < 0.5:
                 img, mask = img[:, ::-1], mask[:, ::-1]
             if rng.random() < 0.5:
@@ -122,17 +135,21 @@ class TrainCrops(Dataset):
 class FullImages(Dataset):
     """Full-resolution images for validation and inference. Use batch_size=1."""
 
-    def __init__(self, df, image_dir, with_masks=True):
+    def __init__(self, df, image_dir, with_masks=True, aux_dir=None):
         self.df = df.reset_index(drop=True)
         self.image_dir = Path(image_dir)
         self.with_masks = with_masks
+        self.aux_dir = aux_dir
 
     def __len__(self):
         return len(self.df)
 
     def __getitem__(self, i):
         row = self.df.iloc[i]
-        x = normalize(load_image(self.image_dir / f"{row.ID}.webp"))
+        img = load_image(self.image_dir / f"{row.ID}.webp")
+        if self.aux_dir:
+            img = np.concatenate([img, load_aux(self.aux_dir, row.ID)], axis=-1)
+        x = normalize(img)
         if self.with_masks:
             m = torch.from_numpy(rle_to_mask(row.annotation, row.height, row.width))
         else:

@@ -12,8 +12,10 @@ architectural change: the **decoder**. The encoder is still a fully fine-tuned M
 | E009 | E008 weights | **8-way TTA** (all flips + 90° rotations) instead of one flip; prediction only | not run | **0.96100** | +0.0005 vs E008 (one flip): within noise, but not worse, so 8-way TTA is kept for final predictions. `predict.py --tta8`, ~4x slower |
 | E010 | U-Net decoder + MiT-B5 + Lovasz | **Pseudo-labels round 2**: labeller E008 (not E007), each pseudo image shown twice per epoch | **0.9710** (epoch 44, thr 0.45, mIoU 0.967, mRecall 0.980) | **0.96545** (8-way TTA) | **New best.** +0.0045 vs E009 (same TTA): a second round with a better teacher still helps | ~9.5 h. Chained: then E010 test prediction, then E011 |
 | E011 | U-Net decoder + **ConvNeXt-Large** (ImageNet-22k, 203M) + Lovasz | E010's pseudo-labels, 30 epochs, batch 4 x 2 accumulation, val every 10 | **0.9788** (epoch 29, thr 0.4, mIoU 0.976, mRecall 0.986) | **0.97287** after the fix (first upload 0.51912 was a broken file) | **New best, class rank 5.** +0.0074 Kaggle and +0.0078 val vs E010, in 30 epochs, still rising. Bug found on the way: best.pth saved in fp16 overflowed (decoder BatchNorm running_var > 65,504 → inf in 210 channels); predict.py scored the same validation photos 0.539. Fixed: `compact_state` keeps such tensors in fp32; `scripts/export_best.py` rebuilds best.pth from last.pt |
-| E012 | ConvNeXt-L + U-Net + Lovasz | E011 + **pseudo-labels round 3** (labeller E011; confidence 0.85/0.94/0.97/0.99, kept >= 0.923) | pending | pending | Only change vs E011: the labels |
-| E013 | ConvNeXt-L + U-Net + Lovasz + **high-pass stem** | E012 + 30 SRM filters x RGB into the first conv, zero-init (`src/aigc/highpass.py`) | pending | pending | Only change vs E012: `model.highpass` | Bigger encoder. ~2x B5 per step, ~11 h |
+| E012 | ConvNeXt-L + U-Net + Lovasz | E011 + **pseudo-labels round 3** (labeller E011; confidence 0.85/0.94/0.97/0.99, kept >= 0.923) | 0.9789 (epoch 29, thr 0.4, mIoU 0.976, mRecall 0.986) | 0.97239 | Tie with E011 (val +0.0001, Kaggle -0.0005): labels from the same model are self-distillation, its test masks match E011's (median IoU 0.998). Best by the rule (val), by a hair |
+| E013 | ConvNeXt-L + U-Net + Lovasz + **high-pass stem** | E012 + 30 SRM filters x RGB into the first conv, zero-init (`src/aigc/highpass.py`) | 0.9772 (epoch 29, thr 0.4, mIoU 0.973, mRecall 0.986) | 0.97353 (best Kaggle so far) | vs E012: Kaggle +0.0011 (< 0.003, noise), val -0.0017, so by the rule the stem is **dropped**. Slower mid-training (0.9755 vs 0.9770 at epoch 19) |
+| E014 | ConvNeXt-L + U-Net + Lovasz | E012 + **1024 crops + 45 epochs** (batch 2 x 4 accumulation, val tiles 1024) | pending | pending | Two changes, as instructed. Chained with E015 |
+| E015 | E014 + **JPEG-trace inputs** | 2 extra channels: DCT-lattice consistency + colour table (`src/aigc/jpegtrace.py`), zero-init stem | pending | pending | Only change vs E014: `data.aux` + `model.extra_in` | Bigger encoder. ~2x B5 per step, ~11 h |
 
 ## Why a U-Net decoder
 
@@ -45,8 +47,8 @@ and changes one thing. "Best" = higher Kaggle if the gap is >= 0.003, otherwise 
 |---|---|---|
 | E012 | Pseudo-labels round 3, labeller E011 (8-way TTA maps) | config |
 | E013 | High-pass residual stem (30 SRM filters x RGB, zero-init) on E012 | models.py |
-| E014 | JPEG-trace input channels (DCT lattice + colour table) on the best so far | preprocessing + loader |
-| E015 | 1024 crops on the best so far | config |
+| E014 | 1024 crops + 45 epochs on E012 (changed 27 Nov; E013's stem dropped by the rule) | config |
+| E015 | JPEG-trace input channels on E014 (chained after E014) | jpegtrace.py + loader + stem |
 | E016 | 50 epochs on the best so far | config |
 | E017 | Bigger CNN (ConvNeXt-XL 22k) on the best so far | config |
 | E018 | Stochastic depth + 60 epochs on the best so far | small |

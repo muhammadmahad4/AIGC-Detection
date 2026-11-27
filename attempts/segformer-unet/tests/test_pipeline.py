@@ -155,3 +155,66 @@ def test_highpass_stem():
         assert stems[0].highpass_weight.grad.abs().sum() > 0       # and it can learn
         r = stems[0].residuals(x)
         assert r.shape == (1, 90, 64, 64) and r.abs().max() <= 1
+
+
+def _jpeg_with_patch():
+    import io
+    rng = np.random.default_rng(0)
+    H, W = 384, 512
+    yy, xx = np.mgrid[0:H, 0:W]
+    base = np.stack([128 + 60 * np.sin(xx / 37.0 + c) * np.cos(yy / 53.0) for c in range(3)], -1)
+    base = np.clip(base + rng.normal(0, 12, (H, W, 3)), 0, 255).astype(np.uint8)
+    buf = io.BytesIO(); Image.fromarray(base).save(buf, "JPEG", quality=80)
+    img = np.array(Image.open(io.BytesIO(buf.getvalue())).convert("RGB"))[3:, 3:].copy()   # shifted grid
+    y0, x0, s = 101, 150, 128
+    img[y0:y0 + s, x0:x0 + s] = np.clip(base[y0:y0 + s, x0:x0 + s] + rng.normal(0, 3, (s, s, 3)), 0, 255).astype(np.uint8)
+    m = np.zeros(img.shape[:2], bool); m[y0 + 8:y0 + s - 8, x0 + 8:x0 + s - 8] = True
+    out = np.ones(img.shape[:2], bool); out[y0:y0 + s, x0:x0 + s] = False
+    return img, m, out
+
+
+def test_jpeg_trace_maps():
+    from aigc.jpegtrace import aux_maps, colour_table_map, lattice_map
+    img, inside, outside = _jpeg_with_patch()
+    lat, tab = lattice_map(img), colour_table_map(img)
+    assert lat[outside].mean() > 0.8 and lat[inside].mean() < 0.6
+    assert tab[outside].mean() > 0.98 and tab[inside].mean() < 0.5
+    a = aux_maps(img)
+    assert a.shape == img.shape[:2] + (2,) and a.dtype == np.uint8
+    never_jpeg = (np.random.default_rng(1).random((128, 128, 3)) * 255).astype(np.uint8)
+    assert np.allclose(lattice_map(never_jpeg), 0.5)       # no trace -> no evidence, not "edited"
+
+
+def test_aux_channels_stay_aligned(tmp_path):
+    from aigc.jpegtrace import ensure_aux
+    from aigc.rle import rle_to_mask
+    df = _fake_dataset(tmp_path)
+    aux = tmp_path / "aux"
+    ensure_aux([(i, tmp_path) for i in df.ID], aux, workers=1)
+    # overwrite the cached maps with the mask itself, then every crop/flip/rotation must keep them equal
+    for r in df.itertuples():
+        m = rle_to_mask(r.annotation, r.height, r.width) * 255
+        Image.fromarray(np.stack([m, m], -1).astype(np.uint8), mode="LA").save(aux / f"{r.ID}.png")
+    ds = TrainCrops(df, tmp_path, crop_size=64, aux_dir=aux)
+    for _ in range(20):
+        for i in range(len(ds)):
+            x, y = ds[i]
+            assert x.shape == (5, 64, 64)
+            assert torch.equal((x[3] > 0).float(), y[0]) and torch.equal((x[4] > 0).float(), y[0])
+    x, m, _ = FullImages(df, tmp_path, aux_dir=aux)[0]
+    assert x.shape[0] == 5
+
+
+def test_extra_input_stem():
+    import copy
+    from aigc.highpass import add_extra_inputs
+    for enc in ["mit_b0", "tu-convnext_atto"]:
+        base = build_model({"arch": "unet", "encoder": enc}, pretrained=False).eval()
+        ex = add_extra_inputs(copy.deepcopy(base), 2).eval()
+        x = torch.randn(1, 5, 64, 64)
+        with torch.no_grad():
+            assert torch.allclose(base(x[:, :3]), ex(x), atol=1e-5)    # zero-init: RGB model at step 0
+        ex.train(); ex(x).mean().backward()
+        w = [p for n, p in ex.named_parameters() if "extra_weight" in n]
+        assert len(w) == 1 and w[0].grad.abs().sum() > 0
+        build_model({"arch": "unet", "encoder": enc, "extra_in": 2}, pretrained=False)

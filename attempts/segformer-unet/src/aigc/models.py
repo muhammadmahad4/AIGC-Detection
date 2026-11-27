@@ -6,11 +6,17 @@ import torch.nn as nn
 
 def build_model(cfg, pretrained=True):
     """cfg: the `model` section of a config. Set pretrained=False in test.ipynb (no internet there).
-    cfg["highpass"]: add the SRM high-pass residual stem (E013) to the encoder's first convolution."""
+    cfg["highpass"]: add the SRM high-pass residual stem (E013) to the encoder's first convolution.
+    cfg["extra_in"]: number of extra input channels after RGB (E015: 2 JPEG-trace maps), zero-init."""
     model = _build(cfg, pretrained)
+    if cfg.get("highpass") and cfg.get("extra_in"):
+        raise ValueError("highpass and extra_in together are not supported")
     if cfg.get("highpass"):
         from .highpass import add_highpass
         add_highpass(model)
+    if cfg.get("extra_in"):
+        from .highpass import add_extra_inputs
+        add_extra_inputs(model, int(cfg["extra_in"]))
     return model
 
 
