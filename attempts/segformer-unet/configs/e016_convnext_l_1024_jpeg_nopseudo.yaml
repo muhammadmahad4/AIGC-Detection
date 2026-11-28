@@ -1,0 +1,24 @@
+# E016: E015 WITHOUT pseudo-labels (ablation). Only the 4,000 labelled training photos (folds 1-4).
+# Why: the hidden test set is 500 different photos that the final notebook cannot pseudo-label, so
+# this run estimates how well the model does on photos it never saw. Compare its Kaggle score with
+# E015's 0.98981: the difference is how much of E015's public score comes from training on those
+# public photos. Only change vs E015: no data.pseudo_csv.
+# 4,000 crops/epoch (not 4,800) -> ~600 s/epoch, ~8 h. JPEG-trace maps are already cached.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  extra_in: 2
+data:
+  crop_size: 1024
+  aux: true
+  aux_dir: outputs/aux_jpeg
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 45
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4

@@ -1,0 +1,23 @@
+# E017: E016 (E015 without pseudo-labels) trained for 60 epochs instead of 45.
+# Why: without the 800 pseudo-label crops an epoch has 500 steps, not 600, so E016's 45 epochs give
+# 22,500 updates vs E015's 27,000. 60 epochs = 30,000 updates: enough training without pseudo-labels.
+# Together with E016 this answers: can the final model do without pseudo-labels?
+# Only change vs E016: train.epochs. ~600 s/epoch -> ~10 h, then ~40 min prediction.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  extra_in: 2
+data:
+  crop_size: 1024
+  aux: true
+  aux_dir: outputs/aux_jpeg
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 60
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4
