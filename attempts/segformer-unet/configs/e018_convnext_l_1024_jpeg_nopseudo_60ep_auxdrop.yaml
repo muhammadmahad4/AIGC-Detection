@@ -1,0 +1,26 @@
+# E018: E017 (E015 without pseudo-labels, 60 epochs) + JPEG-trace dropout.
+# Why (diagnosis 29 Nov): 14 public test photos cause ~57% of E017's loss, all under-segmented. The part it
+# misses looks untouched in the colour table (1.00), so the model trusts "intact JPEG pixels = not edited"
+# over the image itself; E007 (no JPEG inputs) segments 9 of the 14 correctly.
+# Fix: in 30% of training crops the two JPEG maps are set to "nothing found" (lattice 0.5, table 1.0), label
+# unchanged. Inference unchanged. Only change vs E017: data.aux_dropout. Judge by Kaggle vs E017's 0.97900.
+# ~600 s/epoch -> ~10 h, then ~40 min prediction.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  extra_in: 2
+data:
+  crop_size: 1024
+  aux: true
+  aux_dir: outputs/aux_jpeg
+  aux_dropout: 0.3
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 60
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4

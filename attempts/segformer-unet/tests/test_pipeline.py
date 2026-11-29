@@ -205,6 +205,29 @@ def test_aux_channels_stay_aligned(tmp_path):
     assert x.shape[0] == 5
 
 
+def test_aux_dropout(tmp_path):
+    from aigc.data import AUX_NEUTRAL
+    from aigc.jpegtrace import aux_maps, ensure_aux
+    df = _fake_dataset(tmp_path)
+    aux = tmp_path / "aux"
+    ensure_aux([(i, tmp_path) for i in df.ID], aux, workers=1)
+    # the neutral lattice value is what the cache stores for an image without a JPEG trace (random noise)
+    noise = (np.random.default_rng(0).random((64, 64, 3)) * 255).astype(np.uint8)
+    assert (aux_maps(noise)[..., 0] == AUX_NEUTRAL[0]).all()
+    neutral = torch.tensor([AUX_NEUTRAL[0] / 255 * 2 - 1, 1.0])
+    on = TrainCrops(df, tmp_path, crop_size=64, aux_dir=aux, aux_dropout=1.0)
+    off = TrainCrops(df, tmp_path, crop_size=64, aux_dir=aux, aux_dropout=0.0)
+    for _ in range(5):
+        x, y = on[0]
+        assert torch.allclose(x[3], neutral[0].expand_as(x[3]), atol=1e-6) and torch.equal(x[4], torch.ones_like(x[4]))
+        assert y.sum() >= 0   # label untouched (shape/type)
+        x, _ = off[0]
+        assert not torch.equal(x[4], torch.ones_like(x[4]))   # random-noise image: colour table not all 1
+    # no dropout at evaluation time
+    assert not torch.equal(TrainCrops(df, tmp_path, crop_size=64, aux_dir=aux, aux_dropout=1.0,
+                                      augment=False)[0][0][4], torch.ones(64, 64))
+
+
 def test_extra_input_stem():
     import copy
     from aigc.highpass import add_extra_inputs

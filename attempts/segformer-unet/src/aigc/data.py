@@ -33,6 +33,10 @@ def normalize(img_uint8):
     return torch.from_numpy(np.ascontiguousarray(x.transpose(2, 0, 1)))
 
 
+# uint8 values of the aux maps when no JPEG trace is found: lattice 0.5 -> 128, colour table 1.0 -> 255
+AUX_NEUTRAL = (128, 255)
+
+
 def load_aux(aux_dir, image_id):
     """Cached JPEG-trace maps (aigc.jpegtrace.ensure_aux): (H, W, 2) uint8."""
     with Image.open(Path(aux_dir) / f"{image_id}.png") as im:
@@ -69,10 +73,13 @@ class TrainCrops(Dataset):
       scale_range=(lo, hi): take a crop of crop_size/s pixels and resize it to crop_size, with s
         drawn from [lo, hi]. s > 1 zooms in, s < 1 zooms out.
       color_jitter=s: brightness, contrast and saturation each scaled by a factor in [1-s, 1+s].
+      aux_dropout=p (E018): with probability p, the JPEG-trace maps of the crop are replaced by their
+        "nothing found" values (lattice 0.5, colour table 1.0 = every pixel looks untouched), label
+        unchanged. Forces the model to find edits from the image when the maps say "intact".
     """
 
     def __init__(self, df, image_dir, crop_size=768, pos_crop_prob=0.7, augment=True,
-                 scale_range=None, color_jitter=0.0, aux_dir=None):
+                 scale_range=None, color_jitter=0.0, aux_dir=None, aux_dropout=0.0):
         self.df = df.reset_index(drop=True)
         self.image_dir = Path(image_dir)
         self.crop = crop_size
@@ -81,6 +88,7 @@ class TrainCrops(Dataset):
         self.scale_range = scale_range
         self.color_jitter = color_jitter
         self.aux_dir = aux_dir   # E015: cached JPEG-trace maps appended as extra channels
+        self.aux_dropout = aux_dropout
 
     def __len__(self):
         return len(self.df)
@@ -117,6 +125,11 @@ class TrainCrops(Dataset):
         if c != out:
             img = np.array(Image.fromarray(np.ascontiguousarray(img)).resize((out, out), Image.BILINEAR))
             mask = np.array(Image.fromarray(np.ascontiguousarray(mask)).resize((out, out), Image.NEAREST))
+
+        if self.augment and self.aux_dir and self.aux_dropout and rng.random() < self.aux_dropout:
+            img = img.copy()
+            img[..., 3] = AUX_NEUTRAL[0]
+            img[..., 4] = AUX_NEUTRAL[1]
 
         if self.augment:
             if self.color_jitter:

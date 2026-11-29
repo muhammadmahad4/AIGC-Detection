@@ -9,6 +9,7 @@ data:
   num_workers: 8
   pseudo_csv: null      # e.g. outputs/pseudo/e007_test_pseudo.csv from scripts/make_pseudo.py (E008)
   pseudo_repeat: 1      # how many times each pseudo-labelled image appears per epoch
+  aux_dropout: 0.0      # e.g. 0.3: share of crops whose JPEG-trace maps are set to "nothing found" (E018)
 
 model:
   arch: unet
