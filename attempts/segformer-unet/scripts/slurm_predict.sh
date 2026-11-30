@@ -15,10 +15,26 @@ cd "$SLURM_SUBMIT_DIR"
 export PATH="$HOME/.local/bin:$PATH"
 echo "job=$SLURM_JOB_ID node=$(hostname) args=$* start=$(date)"
 uv run --frozen python scripts/predict.py "$@"
-echo "exit=$? end=$(date)"
+code=$?
+echo "exit=$code end=$(date)"
 
-# Part of a training chain (slurm_train.sh with PREDICT_AFTER=1): start the next run now.
-if [ -n "${NEXT_CONFIG:-}" ]; then
-    echo "Starting the next run: $NEXT_CONFIG"
-    sbatch --export=ALL,CONFIG="$NEXT_CONFIG",FOLD="${FOLD:-0}",NEXT_CONFIG= scripts/slurm_train.sh
+# Chain with MAKE_PSEUDO=1 (set by slurm_train.sh): this run's test maps -> pseudo-labels for the next run,
+# using the run's own threshold from best.json.
+if [ "$code" -eq 0 ] && [ -n "${PSEUDO_RUN:-}" ]; then
+    THR=$(uv run --frozen python -c "import json; print(json.load(open('outputs/$PSEUDO_RUN/best.json'))['best_thr'])")
+    echo "Pseudo-labels from $PSEUDO_RUN at threshold $THR"
+    uv run --frozen python scripts/make_pseudo.py --probs-dir "outputs/$PSEUDO_RUN/probs_test" \
+        --threshold "$THR" --out "outputs/pseudo/${PSEUDO_RUN}_test_pseudo.csv"
+    code=$?
 fi
+
+# Part of a training chain (slurm_train.sh with PREDICT_AFTER=1): start the next run, only if all went well.
+if [ -n "${NEXT_CONFIG:-}" ]; then
+    if [ "$code" -ne 0 ]; then
+        echo "Prediction or pseudo-labelling failed (exit $code): NOT starting $NEXT_CONFIG"
+        exit $code
+    fi
+    echo "Starting the next run: $NEXT_CONFIG"
+    sbatch --export=ALL,CONFIG="$NEXT_CONFIG",FOLD="${FOLD:-0}",NEXT_CONFIG=,MAKE_PSEUDO= scripts/slurm_train.sh
+fi
+exit $code

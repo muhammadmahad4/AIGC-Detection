@@ -1,0 +1,7 @@
+# Smoke test of the E-final chain (stage B): trains on stage A's pseudo-labels. Started by the chain, not by hand.
+_base_: smoke.yaml
+val:
+  limit: null
+data:
+  pseudo_csv: outputs/pseudo/smoke_chain_a_all_test_pseudo.csv
+  pseudo_repeat: 2

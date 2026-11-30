@@ -19,8 +19,8 @@ from aigc.train import train  # noqa: E402
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True)
-    ap.add_argument("--fold", type=int, default=0)
-    ap.add_argument("--run-name", default=None, help="defaults to <config stem>_f<fold>")
+    ap.add_argument("--fold", type=int, default=0, help="-1: train on all labelled photos, no validation")
+    ap.add_argument("--run-name", default=None, help="defaults to <config stem>_f<fold> (_all for fold -1)")
     ap.add_argument("--out", default="outputs")
     ap.add_argument("--data-dir", default=None, help="override data.data_dir")
     ap.add_argument("--time-budget-min", type=float, default=None,
@@ -30,7 +30,7 @@ def main():
     cfg = load_config(a.config)
     if a.data_dir:
         cfg["data"]["data_dir"] = a.data_dir
-    run = a.run_name or f"{Path(a.config).stem}_f{a.fold}"
+    run = a.run_name or f"{Path(a.config).stem}_{'all' if a.fold < 0 else f'f{a.fold}'}"
     sys.exit(train(cfg, a.fold, Path(a.out) / run, a.time_budget_min))
 
 

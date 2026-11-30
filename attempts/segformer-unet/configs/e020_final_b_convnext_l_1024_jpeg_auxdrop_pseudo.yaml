@@ -1,0 +1,25 @@
+# E020 = E-final stage B (plan A, -> omer-final/model.pth): E019 + pseudo-labels of the 500 public test photos
+# made by E019 itself (most confident 80% = 400 photos, each shown twice per epoch, as in E015).
+# All 5,000 labelled photos (FOLD=-1), last epoch, threshold 0.4. Judged by Kaggle vs E015's 0.98981.
+# Only change vs E019: data.pseudo_csv + pseudo_repeat. 725 steps/epoch -> ~930 s/epoch, ~15.5 h, then ~40 min prediction.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  extra_in: 2
+data:
+  crop_size: 1024
+  aux: true
+  aux_dir: outputs/aux_jpeg
+  aux_dropout: 0.3
+  pseudo_csv: outputs/pseudo/e019_final_a_convnext_l_1024_jpeg_auxdrop_all_test_pseudo.csv
+  pseudo_repeat: 2
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 60
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4

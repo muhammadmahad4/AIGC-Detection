@@ -203,8 +203,11 @@ def train(cfg, fold, run_dir, time_budget_min=None):
     last_train_time, last_val_time = None, None
     val_every = cfg["val"]["every"]
 
+    # fold < 0 (E-final): every labelled photo trains, nothing is held out. No validation: the weights of
+    # the last epoch are kept (E014-E018: last epoch within 0.0004 of the best) with val.final_threshold.
+    all_data = va_df.empty
     for epoch in range(start_epoch, tcfg["epochs"]):
-        is_val_epoch = (epoch + 1) % val_every == 0 or epoch == tcfg["epochs"] - 1
+        is_val_epoch = not all_data and ((epoch + 1) % val_every == 0 or epoch == tcfg["epochs"] - 1)
         if time_budget_min and last_train_time is not None:
             # Before the first validation of this job, assume it takes as long as a training epoch
             # (B5: 480 s val vs 520 s train); assuming 0 lets a slow validation overrun the Slurm limit.
@@ -250,6 +253,12 @@ def train(cfg, fold, run_dir, time_budget_min=None):
                 torch.save(compact_state(ema.state_dict()), run_dir / "best.pth")
                 per_image.to_csv(run_dir / "best_val_per_image.csv", index=False)
                 (run_dir / "best.json").write_text(json.dumps({"epoch": epoch, **summary}, indent=2))
+        if all_data and epoch == tcfg["epochs"] - 1:
+            torch.save(compact_state(ema.state_dict()), run_dir / "best.pth")
+            (run_dir / "best.json").write_text(json.dumps(
+                {"epoch": epoch, "best_thr": cfg["val"]["final_threshold"], "score@best": None,
+                 "note": "trained on all labelled photos: last epoch, fixed threshold, no validation"},
+                indent=2))
 
         torch.save({"model": model.state_dict(), "ema": ema.state_dict(), "opt": opt.state_dict(),
                     "sched": sched.state_dict(), "scaler": scaler.state_dict(), "epoch": epoch,

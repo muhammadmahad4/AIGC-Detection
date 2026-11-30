@@ -1,0 +1,7 @@
+# Smoke test of the E-final chain (stage A): FOLD=-1, then predict (--limit), then MAKE_PSEUDO, then smoke_chain_b.
+# Not a real experiment. Run from attempts/segformer-unet:
+#   rm -rf outputs/smoke_chain_* outputs/pseudo/smoke_chain_*
+#   sbatch --time=00:20:00 --export=ALL,CONFIG=configs/smoke_chain_a.yaml,NEXT_CONFIG=configs/smoke_chain_b.yaml,PREDICT_AFTER=1,MAKE_PSEUDO=1,PREDICT_ARGS="--limit 10",FOLD=-1 scripts/slurm_train.sh
+_base_: smoke.yaml
+val:
+  limit: null

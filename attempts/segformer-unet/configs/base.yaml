@@ -41,3 +41,4 @@ val:
   batch_size: 8
   hflip_tta: false
   limit: null       # set e.g. 200 for quick ablations
+  final_threshold: 0.4   # fold -1 (all photos, no validation): threshold saved to best.json (E015-E018: 0.35-0.45)

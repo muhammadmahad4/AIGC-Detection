@@ -1,0 +1,23 @@
+# E019 = E-final stage A (plan B): E018's recipe on ALL 5,000 labelled photos (FOLD=-1), no pseudo-labels.
+# No validation: the last epoch is kept with threshold 0.4 (val.final_threshold). Judged by Kaggle vs E018's 0.97982.
+# Its test predictions become the pseudo-labels of stage B (E020), via MAKE_PSEUDO=1 in the chain.
+# Only change vs E018: fold -1 (+1,000 photos). 625 steps/epoch -> ~800 s/epoch, ~13.5 h, then ~40 min prediction.
+_base_: base.yaml
+model:
+  encoder: tu-convnext_large.fb_in22k_ft_in1k
+  extra_in: 2
+data:
+  crop_size: 1024
+  aux: true
+  aux_dir: outputs/aux_jpeg
+  aux_dropout: 0.3
+loss:
+  lovasz_weight: 1.0
+train:
+  epochs: 60
+  batch_size: 2
+  grad_accum: 4
+val:
+  every: 10
+  tile: 1024
+  batch_size: 4
