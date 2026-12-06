@@ -1,0 +1,8 @@
+{
+  "fold": 0,
+  "git_commit": "96f7992",
+  "params_total": 44598209,
+  "params_trainable": 44598209,
+  "n_train": 4000,
+  "n_val": 1000
+}

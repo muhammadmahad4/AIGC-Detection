@@ -1,0 +1,6 @@
+{
+  "epoch": 59,
+  "best_thr": 0.4,
+  "score@best": null,
+  "note": "trained on all labelled photos: last epoch, fixed threshold, no validation"
+}

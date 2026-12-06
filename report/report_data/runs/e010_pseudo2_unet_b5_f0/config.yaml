@@ -1,0 +1,37 @@
+data:
+  data_dir: ../../data/student_package_webp
+  folds_csv: ../../evaluation/folds_v1.csv
+  crop_size: 768
+  pos_crop_prob: 0.7
+  scale_range: null
+  color_jitter: 0.0
+  num_workers: 8
+  pseudo_csv: outputs/pseudo/e008_test_pseudo.csv
+  pseudo_repeat: 2
+model:
+  arch: unet
+  encoder: mit_b5
+  encoder_weights: imagenet
+loss:
+  name: bce_dice
+  bce_weight: 1.0
+  dice_weight: 1.0
+  lovasz_weight: 1.0
+train:
+  seed: 4487
+  epochs: 50
+  batch_size: 8
+  grad_accum: 1
+  lr: 0.0003
+  encoder_lr_mult: 0.2
+  weight_decay: 0.05
+  warmup_frac: 0.05
+  grad_clip: 1.0
+  ema_decay: 0.999
+val:
+  every: 5
+  tile: 768
+  overlap: 0.25
+  batch_size: 8
+  hflip_tta: false
+  limit: null
