@@ -1,0 +1,11 @@
+# Environment for test.ipynb (tested: Python 3.10, CUDA 12.6, NVIDIA A40)
+# pip install -r environment.txt   (torch/torchvision: pick the wheel matching your CUDA, e.g. --index-url https://download.pytorch.org/whl/cu126)
+# python 3.10 (not a pip package; listed for reference)
+torch==2.9.1
+torchvision==0.24.1
+segmentation-models-pytorch==0.6.0
+timm==1.0.31
+numpy==2.2.6
+pandas==2.3.3
+pillow==12.3.0
+scipy==1.15.3
