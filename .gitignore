@@ -27,3 +27,11 @@ __pycache__/
 .pytest_cache/
 .ipynb_checkpoints/
 wandb/
+
+# Local copy of the Canvas package (rebuilt from final/ and report/ when needed)
+canvas_submission/
+
+# Generated when running the notebooks
+report/report_executed.ipynb
+report/work/
+final/test_nb.py
